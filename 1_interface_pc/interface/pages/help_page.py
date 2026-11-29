@@ -559,6 +559,8 @@ class HelpPage(QWidget):
             meaning_label = QLabel(meaning)
             meaning_label.setObjectName("RoleEffect")
             meaning_label.setWordWrap(True)
+            # Signification décalée à droite : écart nom → texte 1,5 fois l'écart de la grille.
+            meaning_label.setContentsMargins(grid.horizontalSpacing() // 2, 0, 0, 0)
             grid.addWidget(swatch, row, 0)
             grid.addWidget(name_label, row, 1)
             grid.addWidget(meaning_label, row, 2)
