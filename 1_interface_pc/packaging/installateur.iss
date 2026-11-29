@@ -1,12 +1,12 @@
 ; Installateur Windows de l'interface du banc d'essai (Inno Setup 6).
 ; Compilé par packaging\construire.bat après PyInstaller :
-;   ISCC.exe /DAppVersion=1.0.0 packaging\installateur.iss
-; Résultat : dist_installateur\Banc_essai_Setup_<version>.exe
+;   ISCC.exe /DAppVersion=1.0 packaging\installateur.iss
+; Résultat : dist_installateur\Banc_testV<version>.exe (ex. Banc_testV1.0.exe)
 
 #define AppName "Banc d'essai"
 #define AppExe "BancEssai.exe"
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.0"
 #endif
 
 [Setup]
@@ -26,7 +26,7 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist_installateur
-OutputBaseFilename=Banc_essai_Setup_{#AppVersion}
+OutputBaseFilename=Banc_testV{#AppVersion}
 SetupIconFile=..\assets\app_icon.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}

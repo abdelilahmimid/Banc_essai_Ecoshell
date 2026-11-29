@@ -37,7 +37,7 @@ if not exist "%ISCC%" (
 "%ISCC%" /Q /DAppVersion=%VERSION% packaging\installateur.iss || goto :erreur
 
 echo.
-echo Termine : dist_installateur\Banc_essai_Setup_%VERSION%.exe
+echo Termine : dist_installateur\Banc_testV%VERSION%.exe
 pause
 exit /b 0
 

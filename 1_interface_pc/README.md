@@ -39,7 +39,7 @@ py -3.11 -m venv .venv
 3. Double-clic sur `packaging\construire.bat` (ou le lancer dans un terminal).
 
 Le script installe PyInstaller, lance les tests, construit `dist\BancEssai\BancEssai.exe`
-puis l’installateur `dist_installateur\Banc_essai_Setup_<version>.exe`.
+puis l’installateur `dist_installateur\Banc_testV<version>.exe` (ex. `Banc_testV1.0.exe`), le fichier à envoyer.
 Sans Inno Setup, le dossier `dist\BancEssai` fonctionne déjà tel quel.
 
 L’installateur met le programme dans Program Files (ou dans le dossier de
