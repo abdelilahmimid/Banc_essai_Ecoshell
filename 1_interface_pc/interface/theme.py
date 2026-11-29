@@ -12,9 +12,20 @@ from PySide6.QtGui import QColor, QIcon
 # theme.py est rangé dans interface/ : la racine du projet est le dossier parent.
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ASSETS_DIR = PROJECT_ROOT / "assets"
-LOGO_PATH = ASSETS_DIR / "logo_henallux.png"
-SHELL_ECO_IMAGE_PATH = ASSETS_DIR / "shell_eco_marathon.png"
-EMECOT_IMAGE_PATH = ASSETS_DIR / "emecot_original.jpeg"
+# Photo de l'équipe et logos : vrais fichiers dans assets/prive/ (jamais publiés sur
+# GitHub, voir .gitignore) ; sinon images neutres de même nom dans assets/.
+PRIVATE_ASSETS_DIR = ASSETS_DIR / "prive"
+
+
+def team_asset(name: str) -> Path:
+    """Image d'équipe : version privée si elle est présente, sinon version neutre."""
+    private = PRIVATE_ASSETS_DIR / name
+    return private if private.exists() else ASSETS_DIR / name
+
+
+LOGO_PATH = team_asset("logo_principal.png")
+SHELL_ECO_IMAGE_PATH = team_asset("image_barre_laterale.png")
+EMECOT_IMAGE_PATH = team_asset("fond_checklist.jpeg")
 DROP_DOWN_ARROW_DARK_PATH = ASSETS_DIR / "dropdown_arrow_dark.svg"
 SPIN_UP_ARROW_WHITE_PATH = ASSETS_DIR / "spin_up_white.svg"
 SPIN_DOWN_ARROW_WHITE_PATH = ASSETS_DIR / "spin_down_white.svg"
@@ -495,9 +506,9 @@ def apply_theme(name: str) -> str:
         SERIES_COLOR_BY_KEY[key] = getattr(SeriesColors, attribute)
 
     light = theme == THEME_LIGHT
-    LOGO_PATH = ASSETS_DIR / ("logo_henallux_light.png" if light else "logo_henallux.png")
-    SHELL_ECO_IMAGE_PATH = ASSETS_DIR / (
-        "shell_eco_marathon_light.png" if light else "shell_eco_marathon.png"
+    LOGO_PATH = team_asset("logo_principal_light.png" if light else "logo_principal.png")
+    SHELL_ECO_IMAGE_PATH = team_asset(
+        "image_barre_laterale_light.png" if light else "image_barre_laterale.png"
     )
     CURSOR_COLOR = ThemeColor("#0B1B2B" if light else "#FFFFFF", "theme.CURSOR_COLOR")
     SPIN_UP_ARROW_WHITE_PATH = ASSETS_DIR / ("spin_up_dark.svg" if light else "spin_up_white.svg")
