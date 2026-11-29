@@ -42,6 +42,10 @@ Le script installe PyInstaller, lance les tests, construit `dist\BancEssai\BancE
 puis l’installateur `dist_installateur\Banc_testV<version>.exe` (ex. `Banc_testV1.0.exe`), le fichier à envoyer.
 Sans Inno Setup, le dossier `dist\BancEssai` fonctionne déjà tel quel.
 
+**Un seul fichier à partager, sans installation** : double-clic sur
+`packaging\construire_exe_unique.bat` → `dist_installateur\Banc_testV<version>.exe`
+(démarrage de quelques secondes, le temps que Windows le décompresse).
+
 L’installateur met le programme dans Program Files (ou dans le dossier de
 l’utilisateur sans droits administrateur), crée les raccourcis et un désinstalleur.
 Une nouvelle version remplace l’ancienne et garde les essais.

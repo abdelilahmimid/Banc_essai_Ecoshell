@@ -43,6 +43,7 @@ dist/
 dist_installateur/
 *.spec
 !packaging/banc_essai.spec
+!packaging/banc_essai_exe_unique.spec
 
 # Temporary files
 *.tmp
