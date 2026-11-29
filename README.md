@@ -8,7 +8,7 @@ Le PC pilote l'essai, la carte du banc mesure et freine, la carte du véhicule s
 | Partie | Contenu |
 |---|---|
 | [1_interface_pc](1_interface_pc) | Interface Windows (Python, PySide6) |
-| [2_carte_banc](2_carte_banc) | Firmware Arduino Mega 1.4.2 (tests .ino à venir) |
+| [2_carte_banc](2_carte_banc) | Firmware Arduino Mega 1.4.2 et tests unitaires |
 | [3_carte_vehicule](3_carte_vehicule) | Code du dsPIC (à venir) |
 
 ## Installer l'interface (Windows)
