@@ -802,8 +802,8 @@ class SupervisionPage(SupervisionPanels, SupervisionGraphs, GraphCursor, QWidget
         graph_area_layout.setSpacing(4)
 
         tabs_row = QHBoxLayout()
-        tabs_row.setContentsMargins(0, 0, 8, 0)
-        tabs_row.setSpacing(0)
+        tabs_row.setContentsMargins(0, 2, 8, 2)
+        tabs_row.setSpacing(6)
         self.graph_tab_group = QButtonGroup(self)
         self.graph_tab_group.setExclusive(True)
         for index, (label, tooltip) in enumerate(self.GRAPH_TABS):

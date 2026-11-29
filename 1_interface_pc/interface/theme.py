@@ -512,27 +512,36 @@ def apply_theme(name: str) -> str:
 def graph_tabs_style() -> str:
     """Onglets des zones de graphes (#GraphTab) : les mêmes en Supervision et en Analyse.
 
-    Onglets collés en haut à gauche du cadre des graphes ; l'onglet choisi est sur
-    le fond du cadre, souligné en bleu.
+    Même allure que les boutons de la barre de commandes (fond dégradé, bordure,
+    coins arrondis, texte gras 11 px) ; l'onglet choisi prend le style du bouton
+    actif (fond bleuté, bordure bleue).
     """
     return f"""
         #GraphTab {{
-            background-color: {Colors.DARK_PANEL};
-            color: {Colors.DARK_SUBTITLE};
+            background-color: qlineargradient(
+                x1: 0, y1: 0, x2: 0, y2: 1,
+                stop: 0 {Colors.DARK_PANEL_SOFT},
+                stop: 1 {Colors.DARK_INPUT}
+            );
             border: 1px solid {Colors.DARK_BORDER_SOFT};
-            padding: 4px 14px;
-            font-size: {Typography.PANEL_TITLE_SIZE}px;
-            font-weight: {Typography.PANEL_TITLE_WEIGHT};
+            border-radius: {Spacing.RADIUS}px;
+            color: {Colors.DARK_TEXT};
+            font-size: 11px;
+            font-weight: 700;
+            padding: 0 14px;
+            min-height: 28px;
+            max-height: 28px;
         }}
 
         #GraphTab:hover {{
-            color: {Colors.DARK_TEXT};
+            background-color: {Colors.DARK_SIDEBAR_HOVER};
+            border-color: {Colors.DARK_BLUE};
         }}
 
         #GraphTab:checked {{
-            background-color: {Colors.DARK_PANEL_SOFT};
-            color: {Colors.DARK_TEXT};
-            border-bottom: 2px solid {Colors.DARK_BLUE};
+            background-color: {Colors.PAUSE_BG};
+            border-color: {Colors.DARK_BLUE};
+            color: {Colors.PAUSE_TEXT};
         }}
     """
 

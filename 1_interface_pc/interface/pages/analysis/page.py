@@ -292,8 +292,8 @@ class TracerPage(AnalysisTables, QWidget):
         bar = QWidget()
         bar.setObjectName("AnalysisGraphTabs")
         layout = QHBoxLayout(bar)
-        layout.setContentsMargins(0, 0, 8, 0)
-        layout.setSpacing(0)
+        layout.setContentsMargins(0, 2, 8, 2)
+        layout.setSpacing(6)
         self.view_buttons = QButtonGroup(self)
         self.view_buttons.setExclusive(True)
         for index, text in enumerate(ANALYSIS_VIEWS):
