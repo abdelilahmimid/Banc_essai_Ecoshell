@@ -295,6 +295,8 @@ class HelpPage(QWidget):
     diagnostic_requested = Signal()
     # Page à ouvrir : SUPERVISION, TRACER, SETTINGS ou HISTORY.
     navigate_requested = Signal(str)
+    # Largeur des boutons de « Pages de l'interface » (repère d'alignement du Code couleurs).
+    PAGE_BUTTON_WIDTH = 118
 
     def __init__(self) -> None:
         super().__init__()
@@ -559,11 +561,12 @@ class HelpPage(QWidget):
             meaning_label = QLabel(meaning)
             meaning_label.setObjectName("RoleEffect")
             meaning_label.setWordWrap(True)
-            # Signification décalée à droite : écart nom → texte 1,5 fois l'écart de la grille.
-            meaning_label.setContentsMargins(grid.horizontalSpacing() // 2, 0, 0, 0)
             grid.addWidget(swatch, row, 0)
             grid.addWidget(name_label, row, 1)
             grid.addWidget(meaning_label, row, 2)
+        # Significations alignées sur les textes de « Pages de l'interface » :
+        # carré 14 + écart 10 + nom + écart 10 = bouton de page 118 + écart 8.
+        grid.setColumnMinimumWidth(1, self.PAGE_BUTTON_WIDTH + 8 - 14 - 10 - 10)
         grid.setColumnStretch(2, 1)
         layout.addLayout(grid, 1)
         return panel
@@ -581,7 +584,7 @@ class HelpPage(QWidget):
             button = QPushButton(f"  {name}")
             button.setObjectName("HelpLinkButton")
             button.setIcon(qta.icon(icon_name, color=Colors.DARK_TEXT))
-            button.setFixedSize(118, 26)
+            button.setFixedSize(self.PAGE_BUTTON_WIDTH, 26)
             button.setCursor(Qt.PointingHandCursor)
             button.setToolTip(f"Ouvre la page {name}.")
             button.clicked.connect(lambda _checked=False, mode=mode: self.navigate_requested.emit(mode))
