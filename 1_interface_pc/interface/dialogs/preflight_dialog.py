@@ -478,14 +478,16 @@ class PreflightCheckRow(QFrame):
 class PreflightDialog(QDialog):
     """Checklist opérateur obligatoire avant l'ouverture de la supervision."""
 
+    # Ordre du travail sur le banc : mécanique, câblage, secteur, PC, sécurité.
+    # La liaison USB elle-même est vérifiée ensuite par l'interface (Connecter).
     CHECKS = (
-        ("Alimentation 230 V / 50 Hz présente et stable", Colors.DARK_CYAN),
-        ("Capteurs et PCB allumés", Colors.DARK_BLUE),
-        ("Liaison avec l'interface", Colors.STATE_INFO),
-        ("Frein mécanique fonctionnel", Colors.STATE_CRITICAL),
-        ("Roue alignée sur le rouleau", Colors.STATE_ATTENTION),
-        ("Prototype serré sur le banc", Colors.ORANGE),
-        ("Éléments tournants protégés", Colors.STATE_NORMAL),
+        ("Véhicule bien serré et bloqué sur le banc", Colors.ORANGE),
+        ("Roue motrice posée et alignée sur le rouleau", Colors.STATE_ATTENTION),
+        ("Frein mécanique essayé : il serre et se desserre", Colors.STATE_CRITICAL),
+        ("Carte du véhicule reliée à la carte du banc (câble RS-485)", Colors.DARK_BLUE),
+        ("Banc branché sur le secteur 230 V / 50 Hz, alimentation stable", Colors.DARK_CYAN),
+        ("Câble USB branché entre la carte du banc et ce PC", Colors.STATE_INFO),
+        ("Éléments tournants sous protection, personne à côté", Colors.STATE_NORMAL),
     )
 
     def __init__(self) -> None:
