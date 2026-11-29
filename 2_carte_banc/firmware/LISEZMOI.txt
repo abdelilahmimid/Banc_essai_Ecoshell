@@ -1,0 +1,202 @@
+FIRMWARE DU BANC - Arduino Mega - version 1.4.2 (29/11/2026)
+
+Nouveau par rapport a la 1.4.1 (dossier firmware_banc_v1_4_1, garde tel quel) :
+CHIEN DE GARDE DU PC. Pendant un essai (RUNNING ou PAUSED), si la Mega ne recoit
+plus aucune ligne du PC pendant 2 s (PC_SILENCE_MS dans config.h), elle fait comme
+un STOP : moteur coupe, frein ramene a 0 en rampe, ventilateurs en automatique,
+et elle ecrit WARN:PC_SILENCE. L interface (version du 29/11) envoie un PING
+toutes les 0,5 s et arrete l essai de son cote quand elle lit status=STOPPED.
+Avec une interface plus ancienne (sans PING regulier), un essai sans commande
+pendant 2 s serait arrete : utiliser la nouvelle interface.
+Rien d autre ne change (memes commandes, memes reglages, meme EEPROM que la 1.4.1).
+
+----------------------------------------------------------------------------
+RAPPEL 1.4.0 :
+
+Nouveau par rapport a la 1.3.0 (dossier firmware_banc_v1_3, garde tel quel) :
+le frein a hysteresis peut suivre la vraie courbe du frein (table d'etalonnage)
+et corriger alpha avec le couple mesure par le DYN-200.
+Rien ne change pour l'interface : memes commandes, memes 22 reglages SET_CFG,
+l'EEPROM de la 1.3.0 reste valable.
+
+1. TROIS MODES (config.h, FREIN_MODE, choisi a la compilation)
+   0 = LIN    alpha = c_alpha x pente, exactement comme la 1.3.0.
+              -> a utiliser pour l'ETALONNAGE (Etalonnage_frein_hysteresis.xlsx).
+   1 = TABLE  pente -> couple voulu au frein -> courant lu dans la table -> alpha.
+   2 = TORQUE TABLE + correction lente par le couple mesure (DYN-200).
+
+2. LA TABLE (en haut de frein.cpp)
+   Valeurs de depart : courbe typique Magtrol AHB-1.5 (non garantie).
+   Apres les mesures : copier les deux lignes « const float ... » de la feuille
+   « Table frein » de l'Excel a la place de TABLE_I_A et TABLE_MB_NM.
+   7 points, strictement croissants ; sinon le firmware repasse seul en mode LIN
+   (brake_mode=LIN dans la ligne DATA).
+
+3. LE MONTAGE DU DYN-200 (config.h)
+   Maquette de test (DYN-200 accouple au frein) : MONTAGE_RAPPORT 1.0, MONTAGE_RENDEMENT 1.0
+   Banc (DYN-200 sur l'arbre 1, courroie 72/18)      : MONTAGE_RAPPORT 4.0, MONTAGE_RENDEMENT 0.97
+   Le calcul pente -> couple au frein garde I_COURROIE = 4 dans les deux cas :
+   3 % donne le meme couple au frein que sur le vrai banc.
+
+4. LA CORRECTION (mode 2), toutes les 100 ms
+   ecart = couple voulu au frein - (couple lu x rendement / rapport), moyenne sur 0,5 s
+   correction += 0,018 x ecart (au plus 0,01 par cycle, au total entre -0,25 et +0,25)
+   alpha = alpha de la table + correction
+   Elle ne bouge QUE si : essai en cours, vitesse > 0, pente > 0, DYN-200 lu,
+   valeur plausible (moins de 10 N.m), arbre a plus de 30 tr/min, vitesse stable
+   (moins de 5 tr/min par seconde, a cause du volant d'inertie) depuis 0,5 s,
+   alpha arrive au bout de sa rampe, ecart de plus de 0,01 N.m.
+   STOP, RESET ou pente 0 : correction remise a zero.
+
+5. REGULATION DE VITESSE
+   L'anticipation de la pente lit maintenant la pente que le frein applique vraiment
+   (commandes.pente_frein_pct, calculee par frein.cpp) : en mode LIN c'est
+   alpha / c_alpha comme avant ; en modes TABLE et TORQUE, la table le donne.
+
+6. LIGNE DATA
+   brake_torque = couple DEMANDE au frein (avant : modele lineaire x alpha)
+   nouvelles cles (ignorees par l'interface tant que protocol.py ne les decode pas) :
+     brake_i     courant de bobine vise = alpha x U_FREIN / R_BOBINE (A)
+     brake_corr  correction du mode 2 (en alpha)
+     brake_mode  LIN, TABLE ou TORQUE
+
+7. ESSAI SUR LA MAQUETTE (23/11/2026)
+   a. Televerser en mode 0 (LIN). Variateur vers 300 tr/min. Interface : Demarrer,
+      vitesse 5 km/h (obligatoire pour que le frein agisse) + pente, Appliquer.
+      Remplir l'Excel (pente 1 -> 6 puis 6 -> 0).
+   b. Copier la table dans frein.cpp, FREIN_MODE 1, televerser : le TOR doit suivre
+      0,22 x pente (N.m) a quelques % pres.
+   c. FREIN_MODE 2, televerser : laisser chauffer la bobine (5 % pendant 3 min) ;
+      le TOR doit rester sur 0,22 x pente pendant que brake_corr monte.
+   Dans l'interface : Seuils d'alerte > Ecart de couple tolere = 5 N.m sur la maquette
+   (l'interface attend 4 x le couple du frein, a cause de la courroie du banc).
+
+Verifie sans carte (23/11/2026) : compile sans avertissement (avr-gcc 7.3, ATmega2560,
+coeur Arduino AVR officiel, OneWire, DallasTemperature) : 24 898 octets de programme,
+1 917 octets de RAM, en mode 0 comme en mode 2.
+Essais sur PC :
+  test_frein (nouveau, maquette simulee : courbe Magtrol, bobine froide et chaude,
+    changement de vitesse, DYN-200 muet, valeur absurde, STOP, arbre arrete) :
+    tout OK dans les 3 modes, et en montage banc (rapport 4) ;
+    mode TORQUE, bobine chaude 83 ohm : couple de nouveau juste a 3 % pres en 8 s.
+  test_regulation (mode 0) : 10 controles OK ; test_parametres : 39 controles OK.
+  g++ -std=gnu++14 -DFREIN_MODE=2 -I stub -I ../firmware_banc -include stub/Arduino.h test_frein.cpp ../firmware_banc/frein.cpp ../firmware_banc/parametres.cpp -o test_frein
+  (test_regulation : meme commande qu'en 1.2.0, ci-dessous)
+
+------------------------------------------------------------------------------------
+Notes de la version 1.3.0 (toujours valables) :
+
+FIRMWARE DU BANC - Arduino Mega - version 1.3.0 (13/11/2026)
+
+Nouveau par rapport a la 1.2.0 (dossier firmware_banc_v1_2, garde tel quel) :
+chaque ventilateur se commande seul en mode manuel.
+
+  Commandes (en plus de SET_FAN:AUTO, SET_FAN:ON, SET_FAN:OFF qui restent) :
+    SET_FAN:1:ON   SET_FAN:1:OFF   -> ventilateur 1 (relais K1, J6)
+    SET_FAN:2:ON   SET_FAN:2:OFF   -> ventilateur 2 (relais K2, J7)
+  Reponse OK ; ERR:FORMAT si ce n'est ni ON ni OFF. La commande met la Mega en manuel ;
+  l'autre ventilateur garde son etat. Securite inchangee : au-dessus de T_CRITIQUE, les
+  deux tournent meme en manuel. STOP, RESET et SET_FAN:AUTO : retour en automatique.
+  Ligne DATA : fan_in = etat de K1, fan_out = etat de K2 (avant : la meme valeur).
+
+  CARTE ACTUELLE (un seul fil D42 pour K1 et K2) : config.h, VENT_DEUX_FILS 0.
+    Les deux ventilateurs tournent des que l'un des deux est en marche ; ils ne
+    s'arretent que quand les deux sont a l'arret. DATA publie l'etat reel (les deux).
+  APRES LA REPRISE (piste R23 -> R5 coupee, fil R5 -> D43, voir le doc de soudage) :
+    mettre VENT_DEUX_FILS 1 dans config.h : K1 sur D42, K2 sur D43, vraiment separes.
+
+Verifie sans carte (13/11/2026) : compile sans avertissement (avr-gcc 7.3) :
+21 196 octets de programme (21 206 avec VENT_DEUX_FILS 1), 1 790 octets de RAM ;
+essais sur PC : test_parametres (un fil et deux fils) et test_regulation passent.
+  Deux fils : ajouter -DVENT_DEUX_FILS=1 a la commande g++ de test_parametres.
+
+------------------------------------------------------------------------------------
+Notes de la version 1.2.0 (toujours valables) :
+
+FIRMWARE DU BANC - Arduino Mega - version 1.2.0 (13/11/2026)
+
+Nouveau par rapport a la 1.1.0 (dossier firmware_banc_v1_1, garde tel quel) :
+la regulation PI de la vitesse est finalisee (regulation.cpp, fig. 8a v3).
+L'interface n'a RIEN de nouveau a envoyer : les 22 reglages SET_CFG suffisent.
+
+  1. Pas de calcul sur une vieille mesure : si le DYN-200 n'a pas repondu pendant le
+     cycle, D est garde et la somme du PI est gelee ; le moteur ne demarre jamais
+     sans mesure de vitesse (en 1.1.0 il demarrait "a l'aveugle").
+  2. Depart sans a-coup : au premier cycle de marche, D part de la valeur calculee
+     au lieu de 0. Rouleau encore lance apres un STOP : plus de freinage brutal
+     (essai sur PC : -28,5 A en 1.1.0, 0 A en 1.2.0).
+     A reprendre dans le dsPIC : a l'ordre de marche, partir du D recu, pas de 0.
+  3. Limite de courant reelle : U <= c_v x v + R_MOTEUR x I_MOT_MAX, et D ne monte
+     plus si le courant mesure atteint I_MOT_MAX. En 1.1.0, I_MOT_MAX ne faisait que
+     geler la somme (11,7 A au demarrage pour 6,5 A regles) ; en 1.2.0 : 6,5 A.
+  4. Anticipation de la pente sur la pente vraiment appliquee par le frein
+     (alpha / c_alpha) : le frein monte en rampe, l'anticipation le suit.
+     Pour cela, frein_appliquer() passe AVANT regulation_calculer() dans le .ino.
+  5. La ligne DATA publie l'interieur du PI (pour regler Kp et Ki) :
+       v_kmh   vitesse mesuree (km/h)        v_ramp  consigne en rampe (km/h)
+       u_ff    anticipation (V)              u_kp    terme Kp x e (V)
+       u_ki    terme Ki x S (V)              u_cmd   tension demandee = D x U_bat (V)
+       duty    D envoye au dsPIC (pour mille)
+       reg_lim ce qui limite la commande : NONE, OFF, NO_MEAS, U_MIN, U_MAX, I_MAX,
+               D_MAX, RAMP_D
+     Ligne DATA : environ 360 caracteres (31 ms a 115 200 bauds).
+     L'interface ignore ces cles tant qu'elles ne sont pas ajoutees dans protocol.py.
+
+ATTENTION avant tout essai moteur : K_MOTEUR doit valoir 0,0604 N.m/A (maxon RE 50).
+Avec 0,5 (valeur de settings.json le 12/11), l'anticipation est 8 fois trop forte :
+essai sur PC, 5 km/h demandes -> 45 km/h en 1.2.0 (57 km/h en 1.1.0).
+Verifier dans GET_CFG : C_V doit valoir environ 0,545.
+
+Verifie sans carte (13/11/2026) : compile sans avertissement (avr-gcc 7.3, ATmega2560,
+20 990 octets de programme, 1 780 octets de RAM) ; essais sur PC : test_regulation
+(7 scenarios, 1.1.0 et 1.2.0 compares) et test_parametres (inchange) passent.
+
+Essais sur PC (g++) depuis essai_sur_pc :
+  g++ -std=gnu++14 -DV12 -I stub -I ../firmware_banc -include stub/Arduino.h test_regulation.cpp ../firmware_banc/regulation.cpp ../firmware_banc/frein.cpp ../firmware_banc/vehicule.cpp ../firmware_banc/parametres.cpp ../firmware_banc/trame_data.cpp -o test_reg
+  (sans -DV12 ni trame_data.cpp, le meme essai tourne sur le code de la 1.1.0)
+
+Pas encore dedans : la couche securite (FAULT, chiens de garde, survitesse, frein
+mecanique D3...). La survitesse est indispensable avant les essais moteur.
+
+------------------------------------------------------------------------------------
+Notes de la version 1.1.0 (toujours valables) :
+
+FIRMWARE DU BANC - Arduino Mega - version 1.1.0 (10/11/2026)
+
+Nouveau par rapport a la 1.0.0 (dossier firmware_banc_v1, garde tel quel) :
+  - la vue Parametres de l'interface envoie ses reglages a la Mega :
+      SET_CFG:CLE=valeur  -> OK:CLE=valeur | ERR:RANGE:CLE | ERR:KEY:CLE | ERR:BUSY | ERR:FORMAT
+      GET_CFG             -> CFG;CLE=valeur;...;K_SPD=...;C_V=...;C_P=...;C_ALPHA=...
+      SAVE_CFG            -> OK:SAVED   (ecrit l'EEPROM : les reglages restent apres une coupure)
+      DEFAULT_CFG         -> OK:DEFAULT (valeurs d'usine, ecrites dans l'EEPROM)
+    SET_CFG, SAVE_CFG et DEFAULT_CFG sont refuses pendant un essai (ERR:BUSY).
+  - 22 reglages (masse, rayons, pignons, moteur, frein, temperature critique, ecart,
+    Kp, Ki, rampes, plages). Liste, plages et valeurs d'usine : parametres.cpp.
+    Le maxi de chaque plage est le maxi materiel (ex. V_MAX <= 30 km/h).
+  - la Mega recalcule ses coefficients (0,0294 / 0,545 / 1,98 / 0,156) a partir de ces reglages.
+  - ventilateurs : SET_FAN:AUTO | SET_FAN:ON | SET_FAN:OFF (acceptes pendant un essai).
+    Automatique : marche au-dessus de la temperature critique, arret sous critique - ecart.
+    Manuel : marche / arret demande, mais marche forcee au-dessus de la temperature critique.
+    STOP et RESET remettent l'automatique. SET_VENT:1 / SET_VENT:0 restent acceptes.
+    La trame DATA contient fan_mode=AUTO ou MANUAL.
+  - la temperature critique d'usine est 45 degres ; l'interface envoie la sienne
+    (« Enregistrer et envoyer »). Plus besoin de modifier config.h pour les essais.
+
+Televerser : comme la 1.0.0 (ouvrir firmware_banc\firmware_banc.ino ; bibliotheque
+DallasTemperature ; EEPROM est fournie avec l'IDE Arduino ; carte Mega 2560).
+
+Verifie sans carte : compile sans avertissement (avr-gcc ATmega2560, 19 636 octets de
+programme, 1 740 octets de RAM) ; essais sur PC : 31 controles OK (reglages, EEPROM,
+ventilateurs) et meme regulation que la 1.0.0 (20 km/h, creux 19,6 km/h a 3 %).
+
+Essais sur PC (1.1.0) : voir plus haut pour test_regulation.
+  (test_parametres.cpp demande en plus ventilation.cpp et une copie de liaison_pc.cpp
+   avec une fonction executer_pour_test : voir l'en-tete du fichier)
+
+Premiers essais (moniteur serie 115 200 bauds, « Nouvelle ligne ») :
+  VERSION -> VERSION:1.1.0 ; GET_CFG -> ligne CFG;... ;
+  SET_CFG:MASSE_KG=100 -> OK:MASSE_KG=100.0000 ; SAVE_CFG -> OK:SAVED ;
+  debrancher / rebrancher l'USB puis GET_CFG -> MASSE_KG=100.0000 (garde en EEPROM) ;
+  DEFAULT_CFG -> OK:DEFAULT.
+
+Pas encore dedans : la couche securite (FAULT, chiens de garde, frein mecanique D3...).

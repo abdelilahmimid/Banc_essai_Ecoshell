@@ -1,67 +1,32 @@
-# Interface du banc d’essai
+# 1. Interface PC du banc d'essai
 
-Application Python / PySide6 : Supervision, Analyse, Paramètres, Historique et Aide.
+Application Windows en Python / PySide6. Elle pilote la carte du banc par USB, affiche les mesures
+en direct, archive chaque essai et permet de les analyser et de les comparer.
 
-## Installation et lancement
+![Supervision](docs/captures/02_supervision.png)
 
-Python 3.11 est utilisé avec l’environnement virtuel `.venv` du projet.
+## Pages
 
-```powershell
-.\.venv\Scripts\Activate.ps1
-python main.py
-```
+- **Checklist** : 7 confirmations de l'opérateur avant de lancer l'interface.
+- **Supervision** : 10 mesures en cartes, graphes « Bilan mécanique » et « Électrique et puissance »,
+  commande de la vitesse et de la pente, journal et messages d'état.
+- **Analyse** : tableau des données, consigne et mesure, comparaison de deux essais ;
+  graphes zoomables à la molette.
+- **Paramètres** : réglages envoyés à la carte du banc (vérifiés et relus) et réglages du PC.
+- **Historique** : essais archivés, notes, export CSV.
+- **Aide** : procédure, code couleurs, raccourcis. Thème clair ou foncé, français ou anglais.
 
-Dans VS Code : **F5** ou **Ctrl+Maj+B** lance l’interface avec `.venv`.
-Sans activation : `.\.venv\Scripts\python.exe main.py`.
+Toutes les captures sont dans [`docs/captures`](docs/captures).
 
-Pour recréer l’environnement sur un autre poste :
+## Lancer depuis le code
+
+Python 3.11 :
 
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe main.py
 ```
-
-## Organisation
-
-- `communication/` : protocole, transport série et réglages de la Mega.
-- `configuration/` : modèles des réglages, plages et chemins.
-- `services/` : connexion, essais, surveillance et consultation des essais.
-- `storage/` : sauvegarde JSON, archives et export CSV.
-- `interface/` : vues, composants, dialogues, graphes, thèmes et traductions
-  (les morceaux de la page Supervision sont dans `interface/pages/supervision/`).
-- `tests/` : tests automatiques, dont un essai complet avec une fausse Mega.
-- `assets/` : images et icônes utilisées par l’interface.
-
-## Construire l’installateur Windows
-
-1. Une seule fois : installer **Inno Setup 6** (https://jrsoftware.org/isdl.php).
-2. Augmenter le numéro dans `configuration/version.py` si c’est une nouvelle version.
-3. Double-clic sur `packaging\construire.bat` (ou le lancer dans un terminal).
-
-Le script installe PyInstaller, lance les tests, construit `dist\BancEssai\BancEssai.exe`
-puis l’installateur `dist_installateur\Banc_testV<version>.exe` (ex. `Banc_testV1.0.exe`), le fichier à envoyer.
-Sans Inno Setup, le dossier `dist\BancEssai` fonctionne déjà tel quel.
-
-**Un seul fichier à partager, sans installation** : double-clic sur
-`packaging\construire_exe_unique.bat` → `dist_installateur\Banc_testV<version>.exe`
-(démarrage de quelques secondes, le temps que Windows le décompresse).
-
-L’installateur met le programme dans Program Files (ou dans le dossier de
-l’utilisateur sans droits administrateur), crée les raccourcis et un désinstalleur.
-Une nouvelle version remplace l’ancienne et garde les essais.
-
-## Données à conserver
-
-En développement (`python main.py`), ces dossiers sont dans le projet.
-Dans la version installée, ils sont dans **Documents\Banc d’essai**
-(jamais supprimés à la désinstallation).
-
-- `config/` : réglages de l’opérateur et historique des modifications.
-- `historique/` : essais archivés, mesures, journal et notes.
-- `exports/` : fichiers CSV exportés.
-
-Les paramètres PC s’appliquent à l’interface. Les paramètres Mega suivent
-le protocole de la carte et les contrôles de synchronisation avant l’essai.
 
 ## Tests
 
@@ -70,11 +35,37 @@ le protocole de la carte et les contrôles de synchronisation avant l’essai.
 .\.venv\Scripts\python.exe -m pytest tests
 ```
 
-`tests/fake_mega.py` imite la Mega (firmware 1.4.1 / 1.4.2) : l'interface est
-essayée sans carte (connexion, version, mesures hors essai, arrêt par la carte).
+`tests/fake_mega.py` imite la carte du banc : connexion, version, mesures et arrêt par la carte
+sont essayés sans matériel.
 
-## Firmware conseillé
+## Construire le programme Windows
 
-Firmware **1.4.2** (`Conception industrielle\firmware_banc_v1_4_2`) : la Mega arrête
-l'essai si le PC ne lui envoie plus rien pendant 2 s. L'interface envoie un PING
-toutes les 0,5 s pour la maintenir.
+- Un seul fichier à partager, sans installation : double-clic sur
+  `packaging\construire_exe_unique.bat` → `dist_installateur\Banc_testV<version>.exe`.
+- Installateur avec raccourcis (Inno Setup 6 requis) : `packaging\construire.bat`.
+
+Le numéro de version est dans `configuration/version.py`.
+
+## Organisation
+
+- `communication/` : protocole série et réglages de la carte.
+- `configuration/` : réglages, plages, chemins, version.
+- `services/` : connexion, essais, surveillance, analyse.
+- `storage/` : archives JSON et CSV, export.
+- `interface/` : pages, composants, graphes, thèmes, traductions.
+- `tests/` : tests automatiques avec une fausse carte.
+- `packaging/` : construction du .exe.
+
+## Données
+
+En développement, `config/`, `historique/` et `exports/` sont créés dans ce dossier.
+Avec le .exe, ils sont dans **Documents\Banc d'essai**. Ils ne sont jamais publiés sur GitHub.
+
+Les photos de l'équipe et les logos vont dans `assets/prive/` (non publié) ; sans eux,
+l'interface affiche les images neutres de `assets/`.
+
+## Carte du banc
+
+Firmware conseillé : **1.4.2** ([`../2_carte_banc/firmware`](../2_carte_banc/firmware)).
+La carte arrête l'essai si le PC ne lui envoie plus rien pendant 2 s ; l'interface envoie un PING
+toutes les 0,5 s.
