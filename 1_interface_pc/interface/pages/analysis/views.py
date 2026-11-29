@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 from communication.protocol import MAX_SPEED_KMH, format_decimal_fr
 from interface.graphs.analysis_graph import (
     CURVE_WIDTH,
+    ZoomView,
     apply_supervision_look,
     set_axis_scale,
     supervision_axes,
@@ -374,6 +375,12 @@ class CompareView(QFrame):
         self.plot.setMinimumHeight(110)
         self.plot.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.grid = apply_supervision_look(self.plot)
+        # Zoom molette, déplacement, double-clic = vue d'ensemble (comme Consigne et mesure).
+        self._last_draw: tuple | None = None
+        self.zoom = ZoomView(self.plot)
+        self.zoom.changed.connect(self._redraw_for_zoom)
+        self.zoom_button = self.zoom.make_reset_button()
+        header.addWidget(self.zoom_button)
         layout.addWidget(self.plot, 1)
         describe_chart(
             self.plot,
@@ -430,7 +437,7 @@ class CompareView(QFrame):
         return super().eventFilter(watched, event)
 
     def refresh_theme(self) -> None:
-        _refresh_button_icons(self.reload_button)
+        _refresh_button_icons(self.reload_button, self.zoom_button)
         self.grid.refresh_colors()
         for curve, color in ((self.curve_a, COMPARE_COLORS[0]), (self.curve_b, COMPARE_COLORS[1])):
             curve.setPen(pg.mkPen(color, width=CURVE_WIDTH + 0.25))
@@ -504,6 +511,8 @@ class CompareView(QFrame):
     def refresh(self, *_args) -> None:
         if not hasattr(self, "curve_a"):
             return
+        # Autres essais ou autre grandeur : vue d'ensemble.
+        self.zoom.user_view = False
         key_a, key_b = self.combo_a.currentData(), self.combo_b.currentData()
         first = self._load(key_a) if key_a else None
         second = self._load(key_b) if key_b else None
@@ -604,7 +613,13 @@ class CompareView(QFrame):
     def _set_curve(curve: pg.PlotDataItem, points, **options) -> None:
         curve.setData([p[0] for p in points], [p[1] for p in points], **options)
 
+    def _redraw_for_zoom(self) -> None:
+        """Vue changée à la souris ou rendue : graduations (ou vue d'ensemble) recalculées."""
+        if self._last_draw is not None:
+            self._draw(*self._last_draw)
+
     def _draw(self, first, second, common: bool = True) -> None:
+        self._last_draw = (first, second, common)
         mode = self.graph_combo.currentData()
         _list_text, y_title, graph_title = self.GRAPHS[mode]
         self.graph_title.setText(graph_title if common else "Choisir deux essais qui ont mesuré la même grandeur")
@@ -635,9 +650,11 @@ class CompareView(QFrame):
         xs = [x for x, _y in drawn] or [0.0]
         ys = [y for _x, y in drawn] or [0.0]
         y_floor = self.Y_MIN_SPAN.get(mode, 1.0)
+        user_view = self.zoom.user_view
         set_axis_scale(self.plot, self.grid,
                        (min(0.0, min(xs)), max(xs) if max(xs) > 0 else 60.0),
-                       (min(0.0, min(ys)), max(y_floor, max(ys))))
+                       (min(0.0, min(ys)), max(y_floor, max(ys))),
+                       set_x=not user_view, set_y=not user_view)
 
 
 def style_sheet() -> str:

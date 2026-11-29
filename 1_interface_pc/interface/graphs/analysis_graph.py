@@ -5,12 +5,14 @@ from bisect import bisect_left
 from html import escape
 
 import pyqtgraph as pg
-from PySide6.QtCore import Signal
+import qtawesome as qta
+from PySide6.QtCore import QObject, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QPushButton,
     QSizePolicy,
     QVBoxLayout,
 )
@@ -100,6 +102,62 @@ def apply_supervision_look(plot_widget: pg.PlotWidget, y_color: str | None = Non
     return grid
 
 
+class ZoomView(QObject):
+    """Zoom et déplacement à la souris sur un graphe de l'Analyse.
+
+    Molette : zoom (sur le graphe les deux axes, sur un axe cet axe seul) ;
+    glisser : déplacer la vue ; double-clic ou bouton « vue d'ensemble » : retour
+    à la vue calculée (tout l'essai, ou la fenêtre qui suit la dernière mesure).
+    Tant que l'opérateur a choisi sa vue (user_view), le graphe ne la change plus.
+    """
+
+    # Vue changée par l'opérateur, ou rendue : le graphe doit se redessiner.
+    changed = Signal()
+
+    def __init__(self, plot_widget: pg.PlotWidget) -> None:
+        super().__init__(plot_widget)
+        self.user_view = False
+        view_box = plot_widget.getPlotItem().vb
+        view_box.setMouseEnabled(x=True, y=True)
+        view_box.setMouseMode(pg.ViewBox.PanMode)
+        view_box.sigRangeChangedManually.connect(self._on_manual_change)
+        plot_widget.scene().sigMouseClicked.connect(self._on_click)
+        # Redessin groupé pendant que la molette tourne ou que la vue glisse.
+        self._redraw_timer = QTimer(self)
+        self._redraw_timer.setSingleShot(True)
+        self._redraw_timer.setInterval(40)
+        self._redraw_timer.timeout.connect(self.changed.emit)
+
+    def _on_manual_change(self, *_args) -> None:
+        self.user_view = True
+        self._redraw_timer.start()
+
+    def _on_click(self, event) -> None:
+        if event.double():
+            self.reset()
+
+    def reset(self) -> None:
+        """Retour à la vue d'ensemble."""
+        self.user_view = False
+        self.changed.emit()
+
+    def make_reset_button(self) -> QPushButton:
+        """Bouton « vue d'ensemble » à poser dans l'en-tête du graphe."""
+        button = QPushButton()
+        button.setObjectName("TracerToolButton")
+        button.setProperty("icon_name", "fa5s.expand-arrows-alt")
+        button.setIcon(qta.icon("fa5s.expand-arrows-alt", color=Colors.DARK_TEXT))
+        button.setIconSize(QSize(13, 13))
+        button.setFixedSize(30, 26)
+        button.setCursor(Qt.PointingHandCursor)
+        button.setToolTip(
+            "Vue d'ensemble (ou double-clic sur le graphe).\n"
+            "Molette : zoomer / dézoomer ; glisser : déplacer la vue."
+        )
+        button.clicked.connect(self.reset)
+        return button
+
+
 def set_axis_scale(
     plot_widget: pg.PlotWidget,
     grid: IndustrialGridItem,
@@ -107,12 +165,24 @@ def set_axis_scale(
     y_range: tuple[float, float],
     *,
     set_x: bool = True,
+    set_y: bool = True,
 ) -> None:
-    """Axes X et Y gauche bornés à des valeurs rondes ; grille alignée sur les graduations."""
+    """Axes X et Y gauche bornés à des valeurs rondes ; grille alignée sur les graduations.
+
+    set_x / set_y à False : la plage choisie par l'opérateur (zoom) est gardée,
+    seules les graduations et la grille suivent.
+    """
     plot_item = plot_widget.getPlotItem()
-    y_min, y_max, y_step = nice_scale(*y_range)
-    plot_item.vb.setYRange(y_min, y_max, padding=0)
-    plot_item.getAxis("left").setTicks(scale_ticks(y_min, y_max, y_step))
+    if set_y:
+        y_min, y_max, y_step = nice_scale(*y_range)
+        plot_item.vb.setYRange(y_min, y_max, padding=0)
+        plot_item.getAxis("left").setTicks(scale_ticks(y_min, y_max, y_step))
+    else:
+        view_min, view_max = plot_item.vb.viewRange()[1]
+        _low, _high, y_step = nice_scale(view_min, view_max)
+        y_min = math.ceil(view_min / y_step - 1e-9) * y_step
+        y_max = math.floor(view_max / y_step + 1e-9) * y_step
+        plot_item.getAxis("left").setTicks(scale_ticks(y_min, y_max, y_step))
     grid.y_major_step, grid.y_minor_step = y_step, y_step / GRID_MINOR_DIVISIONS
     if set_x:
         x_min, x_max = x_range
@@ -184,8 +254,13 @@ class AnalysisGraphPanel(QFrame):
         *,
         follow_latest: bool = True,
     ) -> None:
-        """Redessine les courbes sur la fenêtre de temps et recale les deux axes Y."""
-        if follow_latest:
+        """Redessine les courbes sur la fenêtre de temps et recale les deux axes Y.
+
+        Vue choisie à la souris (zoom) : elle est gardée, seules les courbes suivent.
+        """
+        self._last_data = (samples, window_seconds)
+        user_view = self.zoom.user_view
+        if follow_latest and not user_view:
             x_min, x_max = self._x_range(samples, window_seconds)
         else:
             x_min, x_max = self.plot_widget.viewRange()[0]
@@ -213,12 +288,27 @@ class AnalysisGraphPanel(QFrame):
         values = [value for _time, value in left_visible_values]
         low = min([0.0, *values])
         high = max([self.left_min_span, *values])
-        set_axis_scale(self.plot_widget, self.grid, (x_min, x_max), (low, high), set_x=follow_latest)
-        right_y_range = self._range_for_values(right_visible_values, self.right_range)
-        right_min, right_max, right_step = nice_scale(*right_y_range)
-        self.right_view_box.setYRange(right_min, right_max, padding=0)
-        self.plot_widget.getPlotItem().getAxis("right").setTicks(scale_ticks(right_min, right_max, right_step))
+        set_axis_scale(
+            self.plot_widget, self.grid, (x_min, x_max), (low, high),
+            set_x=follow_latest and not user_view, set_y=not user_view,
+        )
+        if not user_view:
+            right_y_range = self._range_for_values(right_visible_values, self.right_range)
+            right_min, right_max, right_step = nice_scale(*right_y_range)
+            self.right_view_box.setYRange(right_min, right_max, padding=0)
+            self.plot_widget.getPlotItem().getAxis("right").setTicks(
+                scale_ticks(right_min, right_max, right_step)
+            )
         self._sync_views()
+
+    def reset_view(self) -> None:
+        """Nouvelles données (archive, retour au direct) : vue d'ensemble sans redessin."""
+        self.zoom.user_view = False
+
+    def _redraw_for_zoom(self) -> None:
+        """Vue changée à la souris, ou rendue : courbes recalculées pour la nouvelle vue."""
+        samples, window_seconds = self._last_data
+        self.set_data(samples, window_seconds, follow_latest=True)
 
         if self.cursor_enabled and self.cursor_line.isVisible():
             self._update_cursor(self.cursor_line.value())
@@ -226,6 +316,7 @@ class AnalysisGraphPanel(QFrame):
     def refresh_theme(self) -> None:
         """Actualise couleurs et axes sans remplacer les courbes."""
         self._apply_style()
+        self.zoom_button.setIcon(qta.icon("fa5s.expand-arrows-alt", color=Colors.DARK_TEXT))
         self.plot_widget.setBackground(Colors.GRAPH_CANVAS)
         self.grid.refresh_colors()
         self.plot_widget.setLabel("bottom", "Temps (s)", color=Colors.DARK_TEXT)
@@ -264,6 +355,7 @@ class AnalysisGraphPanel(QFrame):
             self.legend_labels[str(spec["key"])] = legend
             title_row.addWidget(legend)
         layout.addLayout(title_row)
+        self._title_row = title_row
 
         self.plot_widget = pg.PlotWidget(axisItems=supervision_axes())
         self.plot_widget.viewport().setStyleSheet(
@@ -273,6 +365,12 @@ class AnalysisGraphPanel(QFrame):
         self.plot_widget.setLabel("bottom", "Temps (s)", color=Colors.DARK_TEXT)
         self.plot_widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.grid = apply_supervision_look(self.plot_widget)
+        # Zoom molette, déplacement, double-clic = vue d'ensemble.
+        self._last_data: tuple[list, float] = ([], 60.0)
+        self.zoom = ZoomView(self.plot_widget)
+        self.zoom.changed.connect(self._redraw_for_zoom)
+        self.zoom_button = self.zoom.make_reset_button()
+        self._title_row.addWidget(self.zoom_button)
 
         plot_item = self.plot_widget.getPlotItem()
         plot_item.showAxis("right")

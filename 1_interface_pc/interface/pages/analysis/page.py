@@ -205,6 +205,9 @@ class TracerPage(AnalysisTables, QWidget):
         self._reset_inspection_stats()
         self._cursor_sample = None
         self.inspection_title.setText("Inspection : dernière mesure")
+        # Autres données : chaque graphe revient à sa vue d'ensemble.
+        for graph in self.graph_panels:
+            graph.reset_view()
         latest = self.samples[-1] if self.samples else None
         self._refresh_inspection_table(latest)
         self._update_summary(latest)

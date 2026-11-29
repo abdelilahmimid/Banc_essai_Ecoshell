@@ -37,6 +37,7 @@ TEXTS: dict[str, str] = {
     "Essai actif lors de la perte de liaison : STOP n'a pas été envoyé. L'arrêt physique du banc n'est pas confirmé.": "The test was active when the link was lost: STOP was not sent. Physical stoppage of the bench is not confirmed.",
     "Commande STOP écrite sur le port série avant la déconnexion ; l'arrêt physique du banc reste non confirmé.": "STOP was written to the serial port before disconnection; physical stoppage of the bench is still unconfirmed.",
     "Écriture de STOP impossible avant la déconnexion : arrêt physique du banc non confirmé.": "Could not write STOP before disconnection: physical stoppage of the bench is not confirmed.",
+    "Vue d'ensemble (ou double-clic sur le graphe).\nMolette : zoomer / dézoomer ; glisser : déplacer la vue.": "Full view (or double-click the chart).\nWheel: zoom in / out; drag: move the view.",
     # Protocole, température et réglages (novembre 2026).
     "Valeurs de calcul de la Mega : verrouillées par défaut.": "Mega calculation values: locked by default.",
     "Masse, rayons, rapports, constantes du moteur et du frein.\nÀ changer seulement si le prototype ou le banc change, banc à l'arrêt.": "Mass, radii, ratios, motor and brake constants.\nChange only if the prototype or the bench changes, with the bench stopped.",
