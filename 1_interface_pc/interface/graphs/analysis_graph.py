@@ -666,6 +666,12 @@ class AnalysisGraphPanel(QFrame):
             return y1
         return y0 + (y1 - y0) * ((cursor_time - t0) / (t1 - t0))
 
+    def set_embedded(self, embedded: bool) -> None:
+        """Graphe posé dans un cadre à onglets : sans fond ni bordure propres."""
+        self.setProperty("embedded", embedded)
+        self.style().unpolish(self)
+        self.style().polish(self)
+
     def _apply_style(self) -> None:
         """Applique la feuille de style du graphe."""
         self.setStyleSheet(
@@ -678,6 +684,11 @@ class AnalysisGraphPanel(QFrame):
                 );
                 border: 1px solid {Colors.DARK_BORDER_SOFT};
                 border-radius: {Spacing.RADIUS}px;
+            }}
+
+            #TracerGraphPanel[embedded="true"] {{
+                background: transparent;
+                border: none;
             }}
 
             #GraphTitle {{

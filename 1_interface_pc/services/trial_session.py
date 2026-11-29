@@ -72,7 +72,7 @@ class TrialSession:
         if not resuming and not self._confirm_mega_ready():
             return
         self.add_log_message(
-            "Enregistrement repris" if resuming else "Démarrage de l'essai demandé",
+            "Essai repris" if resuming else "Démarrage de l'essai demandé",
             "information",
         )
 
@@ -142,7 +142,7 @@ class TrialSession:
         return dialog.choice
 
     def on_pause_clicked(self) -> None:
-        """Bouton Figer : fige graphes, enregistrement et durée (le banc continue)."""
+        """Bouton Suspendre : met l'essai en pause et fige les graphes."""
         if not self.is_running or self.is_paused or self._trial_action_pending:
             return
 
@@ -165,10 +165,7 @@ class TrialSession:
         self.is_paused = True
         self.duration_timer.stop()
         QTimer.singleShot(0, self.supervision_page.freeze_latest_graph_window)
-        self.add_log_message(
-            "Affichage et enregistrement figés : le banc continue (moteur et frein)",
-            "information",
-        )
+        self.add_log_message("Essai suspendu", "information")
         self._apply_run_state()
 
     def on_stop_clicked(self) -> None:
@@ -408,7 +405,7 @@ class TrialSession:
             return
 
         if not self.is_running or self.is_paused:
-            # Banc connecté hors essai (ou essai figé) : valeurs lisibles, rien d'enregistré.
+            # Banc connecté hors essai (ou suspendu) : valeurs lisibles, rien d'enregistré.
             self.supervision_page.show_live_values(measurements)
             return
 

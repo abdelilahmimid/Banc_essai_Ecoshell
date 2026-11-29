@@ -47,6 +47,7 @@ from interface.theme import (
     Typography,
     button_role_styles,
     lighter_color,
+    graph_tabs_style,
     spin_buttons_style,
 )
 from interface.widgets.components import SensorCard
@@ -146,10 +147,11 @@ class SupervisionPage(SupervisionPanels, SupervisionGraphs, GraphCursor, QWidget
     GRAPH_MAX_HISTORY_POINTS = 4000
     # Petite marge à droite du dernier point, en secondes.
     GRAPH_RIGHT_PADDING_SECONDS = 0.2
-    SENSOR_CARD_HEIGHT = 82
+    # Cartes compactes : la hauteur gagnée va au graphe « Bilan mécanique ».
+    SENSOR_CARD_HEIGHT = 70
     GRAPH_MIN_HEIGHT = 120
     # Hauteur commune des trois panneaux du bas (Messages sur deux colonnes).
-    BOTTOM_PANEL_HEIGHT = 168
+    BOTTOM_PANEL_HEIGHT = 154
     # Messages : nombre de colonnes et durée de la mise en évidence d'un changement.
     MESSAGE_COLUMNS = 2
     MESSAGE_ROW_HEIGHT = 21
@@ -348,7 +350,7 @@ class SupervisionPage(SupervisionPanels, SupervisionGraphs, GraphCursor, QWidget
             self._refresh_graph()
 
     def show_live_values(self, values: dict[str, float]) -> None:
-        """Hors essai ou essai figé : cartes en direct, sans graphe ni enregistrement."""
+        """Hors essai ou essai suspendu : cartes en direct, sans graphe ni enregistrement."""
         for key, value in values.items():
             if key in self.sensor_cards:
                 self._pending_card_values[key] = value
@@ -936,24 +938,7 @@ class SupervisionPage(SupervisionPanels, SupervisionGraphs, GraphCursor, QWidget
                 border: none;
             }}
 
-            #GraphTab {{
-                background-color: {Colors.DARK_PANEL};
-                color: {Colors.DARK_SUBTITLE};
-                border: 1px solid {Colors.DARK_BORDER_SOFT};
-                padding: 4px 14px;
-                font-size: {Typography.PANEL_TITLE_SIZE}px;
-                font-weight: {Typography.PANEL_TITLE_WEIGHT};
-            }}
-
-            #GraphTab:hover {{
-                color: {Colors.DARK_TEXT};
-            }}
-
-            #GraphTab:checked {{
-                background-color: {Colors.DARK_PANEL_SOFT};
-                color: {Colors.DARK_TEXT};
-                border-bottom: 2px solid {Colors.DARK_BLUE};
-            }}
+            {graph_tabs_style()}
 
             #SignalsPanel {{
                 background-color: {Colors.MESSAGE_ROW_BG};

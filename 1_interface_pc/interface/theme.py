@@ -509,6 +509,34 @@ def apply_theme(name: str) -> str:
     return theme
 
 
+def graph_tabs_style() -> str:
+    """Onglets des zones de graphes (#GraphTab) : les mêmes en Supervision et en Analyse.
+
+    Onglets collés en haut à gauche du cadre des graphes ; l'onglet choisi est sur
+    le fond du cadre, souligné en bleu.
+    """
+    return f"""
+        #GraphTab {{
+            background-color: {Colors.DARK_PANEL};
+            color: {Colors.DARK_SUBTITLE};
+            border: 1px solid {Colors.DARK_BORDER_SOFT};
+            padding: 4px 14px;
+            font-size: {Typography.PANEL_TITLE_SIZE}px;
+            font-weight: {Typography.PANEL_TITLE_WEIGHT};
+        }}
+
+        #GraphTab:hover {{
+            color: {Colors.DARK_TEXT};
+        }}
+
+        #GraphTab:checked {{
+            background-color: {Colors.DARK_PANEL_SOFT};
+            color: {Colors.DARK_TEXT};
+            border-bottom: 2px solid {Colors.DARK_BLUE};
+        }}
+    """
+
+
 def spin_buttons_style(selector: str, button_height: int = 11, button_width: int = 18) -> str:
     """Flèches haut / bas des champs numériques : les mêmes dans toute l'interface.
 

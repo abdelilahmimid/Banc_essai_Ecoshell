@@ -647,8 +647,7 @@ def style_sheet() -> str:
             background: transparent;
             border: none;
         }}
-        #AnalysisInnerPanel,
-        #AnalysisTabBar {{
+        #AnalysisInnerPanel {{
             background-color: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,
                 stop: 0 {Colors.DARK_PANEL_SOFT}, stop: 1 {Colors.DARK_PANEL});
             border: 1px solid {Colors.DARK_BORDER_SOFT};
@@ -681,22 +680,6 @@ def style_sheet() -> str:
             background: transparent;
         }}
         #KpiValue[state="warning"] {{ color: {Colors.STATE_WARNING}; }}
-        #AnalysisTabButton {{
-            background: transparent;
-            border: none;
-            border-bottom: 2px solid transparent;
-            color: {Colors.DARK_SUBTITLE};
-            padding: 6px 14px;
-            font-size: {Typography.BUTTON_SIZE}px;
-            font-weight: {Typography.BUTTON_WEIGHT};
-        }}
-        #AnalysisTabButton:hover {{
-            color: {Colors.DARK_TEXT};
-        }}
-        #AnalysisTabButton:checked {{
-            color: {Colors.DARK_CYAN};
-            border-bottom: 2px solid {Colors.DARK_CYAN};
-        }}
         #SetpointStats {{
             color: {Colors.DARK_SUBTITLE};
             font-size: 10px;

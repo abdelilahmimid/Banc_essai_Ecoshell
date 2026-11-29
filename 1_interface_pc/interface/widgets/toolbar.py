@@ -56,10 +56,8 @@ class ToolbarWidget(QFrame):
             Colors.START_ICON,
             self.START_BUTTON_WIDTH,
         )
-        # « Figer » : graphes, enregistrement et durée s'arrêtent ; le banc continue
-        # (le firmware garde moteur et frein en PAUSE). Démarrer reprend.
         self.pause_button = CommandButton(
-            "Figer",
+            "Suspendre",
             "fa5s.pause",
             "pause",
             Colors.DARK_BLUE,
@@ -94,12 +92,9 @@ class ToolbarWidget(QFrame):
             pill.setFixedWidth(self.FAN_PILL_WIDTH)
 
         self.connect_button.setToolTip("Connecter la carte de commande")
-        self.start_button.setToolTip("Démarrer l'essai, ou reprendre l'enregistrement figé")
-        self.pause_button.setToolTip(
-            "Figer les graphes, l'enregistrement et la durée : le banc continue "
-            "(moteur et frein gardent leur consigne)"
-        )
-        self.stop_button.setToolTip("Arrêter le banc et terminer l'essai")
+        self.start_button.setToolTip("Démarrer l'essai")
+        self.pause_button.setToolTip("Mettre l'essai en pause")
+        self.stop_button.setToolTip("Arrêter l'essai")
         self.reset_button.setToolTip(
             "Remettre l'affichage à zéro (banc à l'arrêt seulement)"
         )

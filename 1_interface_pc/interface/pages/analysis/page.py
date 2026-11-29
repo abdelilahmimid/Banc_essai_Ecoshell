@@ -26,6 +26,7 @@ from interface.theme import (
     Colors,
     Spacing,
     Typography,
+    graph_tabs_style,
 )
 
 from services.trial_analysis import (
@@ -40,11 +41,8 @@ pg.setConfigOptions(antialias=True)
 analysis_tables.SIGNAL_COLORS.update(analysis_views.extra_signal_colors())
 analysis_tables.SIGNAL_LABELS.update(analysis_views.EXTRA_SIGNAL_LABELS)
 
-# Onglets de la vue : (libellé, icône).
-ANALYSIS_VIEWS = (
-    ("Consigne et mesure", "fa5s.bullseye"),
-    ("Comparer deux essais", "fa5s.columns"),
-)
+# Onglets de la zone des graphes, sans icône (comme en Supervision).
+ANALYSIS_VIEWS = ("Consigne et mesure", "Comparer deux essais")
 VIEW_COMPARE = 1
 # Fenêtre de temps des graphes : 60 s en direct, tout l'essai pour une archive.
 LIVE_WINDOW_SECONDS = 60.0
@@ -163,8 +161,6 @@ class TracerPage(AnalysisTables, QWidget):
             graph.refresh_theme()
         self.compare_view.refresh_theme()
         self.kpi_band.refresh_theme()
-        for button in self.view_buttons.buttons():
-            button.setIcon(qta.icon(button.property("icon_name"), color=Colors.DARK_TEXT))
         self.return_live_button.setIcon(qta.icon("fa5s.undo", color=Colors.DARK_TEXT))
         for button in (self.expand_table_button, self.time_format_button):
             button.setIcon(qta.icon(button.property("icon_name"), color=Colors.DARK_TEXT))
@@ -287,23 +283,22 @@ class TracerPage(AnalysisTables, QWidget):
         area_layout = QVBoxLayout(self.analysis_area)
         area_layout.setContentsMargins(0, 0, 0, 0)
         area_layout.setSpacing(PAGE_SPACING)
-        area_layout.addWidget(self._build_view_tabs())
         area_layout.addLayout(self._build_analysis_body(), 1)
         root_layout.addWidget(self.analysis_area, 1)
 
     def _build_view_tabs(self) -> QFrame:
-        """Onglets des vues (Consigne et mesure, Comparer) ; archive ouverte à droite."""
-        bar = QFrame()
-        bar.setObjectName("AnalysisTabBar")
+        """Onglets des vues (Consigne et mesure, Comparer), en haut du cadre des graphes
+        comme « Bilan mécanique » en Supervision ; archive ouverte à droite."""
+        bar = QWidget()
+        bar.setObjectName("AnalysisGraphTabs")
         layout = QHBoxLayout(bar)
-        layout.setContentsMargins(8, 2, 8, 0)
-        layout.setSpacing(4)
+        layout.setContentsMargins(0, 0, 8, 0)
+        layout.setSpacing(0)
         self.view_buttons = QButtonGroup(self)
         self.view_buttons.setExclusive(True)
-        for index, (text, icon_name) in enumerate(ANALYSIS_VIEWS):
-            button = QPushButton(qta.icon(icon_name, color=Colors.DARK_TEXT), text)
-            button.setObjectName("AnalysisTabButton")
-            button.setProperty("icon_name", icon_name)
+        for index, text in enumerate(ANALYSIS_VIEWS):
+            button = QPushButton(text)
+            button.setObjectName("GraphTab")
             button.setCheckable(True)
             button.setCursor(Qt.PointingHandCursor)
             self.view_buttons.addButton(button, index)
@@ -329,12 +324,21 @@ class TracerPage(AnalysisTables, QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(PAGE_SPACING)
 
+        # Cadre des graphes : onglets en haut, vue choisie dessous (même cadre qu'en Supervision).
+        graph_area = QFrame()
+        graph_area.setObjectName("AnalysisGraphArea")
+        area_layout = QVBoxLayout(graph_area)
+        area_layout.setContentsMargins(8, 6, 0, 0)
+        area_layout.setSpacing(4)
+        area_layout.addWidget(self._build_view_tabs())
         self.view_stack = QStackedWidget()
         self.view_stack.addWidget(self._build_setpoint_view())
         self.compare_view = analysis_views.CompareView(self._current_provider)
         self.view_stack.addWidget(self.compare_view)
         self.graph_panels = (self.setpoint_graph,)
-        layout.addWidget(self.view_stack, 2)
+        self.setpoint_graph.set_embedded(True)
+        area_layout.addWidget(self.view_stack, 1)
+        layout.addWidget(graph_area, 2)
 
         self.side_stack = QStackedWidget()
         self.side_stack.addWidget(self._build_inspection_panel())
@@ -461,6 +465,24 @@ class TracerPage(AnalysisTables, QWidget):
                 background-color: {Colors.DARK_BACKGROUND};
                 font-size: {Typography.BODY_SIZE}px;
             }}
+
+            #AnalysisGraphArea {{
+                background-color: qlineargradient(
+                    x1: 0, y1: 0, x2: 0, y2: 1,
+                    stop: 0 {Colors.DARK_PANEL_SOFT},
+                    stop: 1 {Colors.DARK_PANEL}
+                );
+                border: 1px solid {Colors.DARK_BORDER};
+                border-radius: {Spacing.RADIUS}px;
+            }}
+
+            #AnalysisGraphTabs,
+            #AnalysisGraphArea #AnalysisInnerPanel {{
+                background: transparent;
+                border: none;
+            }}
+
+            {graph_tabs_style()}
 
             #SidePanel,
             #TracerTablePanel {{

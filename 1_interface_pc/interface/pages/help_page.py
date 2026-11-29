@@ -87,11 +87,10 @@ PROCEDURE_STEPS = (
     ),
     (
         "fa5s.pause",
-        "Figer puis reprendre",
-        "Figer envoie PAUSE : graphes, enregistrement et durée se figent, mais le "
-        "banc continue (moteur et frein gardent leur consigne). Démarrer reprend "
-        "l'enregistrement. Pour arrêter le banc : Arrêter.",
-        ("La durée d'essai et l'axe des temps ne comptent pas les moments figés.",),
+        "Suspendre puis reprendre",
+        "Suspendre envoie PAUSE : graphes et enregistrement se figent, la durée "
+        "s'arrête. Démarrer reprend l'essai là où il s'était arrêté.",
+        ("La durée d'essai et l'axe des temps ne comptent pas les pauses.",),
     ),
     (
         "fa5s.stop",
@@ -139,11 +138,11 @@ def _button_roles() -> tuple[tuple[str, str, str, str, str], ...]:
         ("fa5s.link", Colors.DARK_TEXT, "Connecter",
          "Ouvre ou ferme la liaison avec la carte", "Toujours, sauf pendant une connexion"),
         ("fa5s.play", Colors.START_ICON, "Démarrer",
-         "Lance un essai ou reprend l'enregistrement figé", "Carte connectée, essai à l'arrêt ou figé"),
-        ("fa5s.pause", Colors.DARK_BLUE, "Figer",
-         "Fige graphes et enregistrement ; le banc continue", "Essai en cours"),
+         "Lance un essai ou reprend après une pause", "Carte connectée, essai à l'arrêt ou suspendu"),
+        ("fa5s.pause", Colors.DARK_BLUE, "Suspendre",
+         "Met l'essai en pause et fige les graphes", "Essai en cours"),
         ("fa5s.stop", Colors.STOP_ICON, "Arrêter",
-         "Arrête le banc, termine l'essai et l'archive", "Essai en cours ou figé"),
+         "Termine l'essai et l'archive dans l'Historique", "Essai en cours ou suspendu"),
         ("fa5s.redo-alt", Colors.DARK_TEXT, "Réinitialiser",
          "Remet l'interface à zéro (RESET si connecté)", "Toujours"),
         ("fa5s.file-csv", Colors.DARK_CYAN, "Exporter",
@@ -652,10 +651,10 @@ class HelpPage(QWidget):
             hint = "Étape 1 : cliquez sur la carte « Connecter la carte » ou sur Connecter dans la barre de commandes."
         elif paused:
             states = ("done", "done", "done", "current")
-            hint = "Essai figé (le banc continue) : Démarrer reprend l'enregistrement, Arrêter arrête le banc."
+            hint = "Essai suspendu : Démarrer reprend l'essai là où il s'était arrêté."
         elif running:
             states = ("done", "done", "done", "done")
-            hint = "Essai en cours : Figer fige l'affichage, Arrêter arrête le banc et archive l'essai."
+            hint = "Essai en cours : Suspendre fige l'essai, Arrêter le termine et l'archive."
         else:
             states = ("done", "current", "current", "pending")
             hint = "Carte connectée : vérifiez les Messages, réglez les consignes, puis Démarrer."
