@@ -204,11 +204,11 @@ def build_side_panel(
         table.setFocusPolicy(Qt.NoFocus)
     table.setFrameShape(QFrame.NoFrame)
     table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
-    # Tableau centré en hauteur dans le panneau : place libre partagée dessus / dessous
+    # Tableau un peu au-dessus du centre : 1 part de la place libre dessus, 2 dessous
     # (sa hauteur suit ses lignes, voir fill_side_table).
     layout.addStretch(1)
     layout.addWidget(table)
-    layout.addStretch(1)
+    layout.addStretch(2)
     return panel, table
 
 
@@ -256,7 +256,9 @@ def fill_side_table(
             item.setForeground(QColor(color))
         table.setRowHeight(row, SIDE_ROW_HEIGHT)
     # Hauteur juste égale aux lignes : le panneau peut centrer le tableau.
-    table.setFixedHeight(table.rowCount() * SIDE_ROW_HEIGHT + 2 * table.frameWidth())
+    # Hauteur réelle des lignes (Windows peut les agrandir selon la police et le zoom
+    # de l'écran) : sinon la dernière ligne serait coupée.
+    table.setFixedHeight(table.verticalHeader().length() + 2 * table.frameWidth() + 2)
 
 
 def format_minutes_seconds(seconds: float) -> str:
