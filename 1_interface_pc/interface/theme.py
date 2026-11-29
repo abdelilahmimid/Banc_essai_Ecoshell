@@ -529,8 +529,8 @@ def graph_tabs_style() -> str:
             font-size: 11px;
             font-weight: 700;
             padding: 0 14px;
-            min-height: 28px;
-            max-height: 28px;
+            min-height: 24px;
+            max-height: 24px;
         }}
 
         #GraphTab:hover {{
