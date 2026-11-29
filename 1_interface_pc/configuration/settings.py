@@ -8,10 +8,10 @@ from math import isfinite
 from pathlib import Path
 
 from communication.mega_config import MEGA_PARAMETERS
-from configuration.paths import application_directory
+from configuration.paths import data_directory
 from storage.json_file import write_json
 
-SETTINGS_PATH = application_directory() / "config" / "settings.json"
+SETTINGS_PATH = data_directory() / "config" / "settings.json"
 
 # Débits fiables sur l'ATmega2560 (instable au-delà de 115200 bauds).
 SUPPORTED_BAUDRATES = (9600, 19200, 38400, 57600, 115200)

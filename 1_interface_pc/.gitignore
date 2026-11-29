@@ -37,10 +37,12 @@ config/
 exports/
 historique/
 
-# PyInstaller
+# PyInstaller et installateur (générés par packaging/construire.bat)
 build/
 dist/
+dist_installateur/
 *.spec
+!packaging/banc_essai.spec
 
 # Temporary files
 *.tmp

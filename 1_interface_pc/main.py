@@ -5,13 +5,13 @@ import sys
 sys.dont_write_bytecode = True  
 
 from PySide6.QtCore import QLocale, qInstallMessageHandler
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QIcon
 from PySide6.QtWidgets import QApplication
 
 from configuration.display_ranges import apply_measurement_limits
 from configuration.settings import load_settings
 from interface.i18n import language
-from interface.theme import FONT_FAMILY, apply_theme, build_global_stylesheet
+from interface.theme import ASSETS_DIR, FONT_FAMILY, apply_theme, build_global_stylesheet
 
 
 # True : affiche l'écran de vérification (preflight) avant la fenêtre principale.
@@ -26,10 +26,26 @@ def qt_message_handler(_mode, _context, message: str) -> None:
     print(message, file=sys.stderr)
 
 
+def set_windows_app_id() -> None:
+    """Windows : la barre des tâches montre l'icône du banc, pas celle de Python."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Henallux.BancEssai.Interface")
+    except (OSError, AttributeError):
+        pass
+
+
 def main() -> int:
     """Point d'entrée de l'application."""
     qInstallMessageHandler(qt_message_handler)
+    set_windows_app_id()
     app = QApplication(sys.argv)
+    app.setApplicationName("Banc d'essai")
+    app.setOrganizationName("Henallux")
+    app.setWindowIcon(QIcon(str(ASSETS_DIR / "app_icon.png")))
     # Thème, langue et plages d'affichage (page Paramètres), lus avant de construire les fenêtres.
     settings = load_settings()
     apply_theme(settings.display.theme)

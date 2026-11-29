@@ -6,6 +6,7 @@ from datetime import datetime
 
 from communication.mega_config import snapshot_csv_lines
 from communication.protocol import CSV_KEY_TO_COLUMN
+from configuration.paths import exports_directory
 
 CSV_COLUMN_ORDER = tuple(CSV_KEY_TO_COLUMN.values())
 
@@ -26,7 +27,14 @@ def default_csv_path(recording) -> str:
     directory = recording.csv_directory.strip()
     if directory and os.path.isdir(directory):
         return os.path.join(directory, name)
-    return name
+    # Aucun dossier choisi : dossier exports des données (pas le dossier courant,
+    # qui est Program Files dans la version installée).
+    fallback = exports_directory()
+    try:
+        fallback.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return name
+    return os.path.join(str(fallback), name)
 
 
 def columns_for_selection(selected_columns: list[str]) -> list[str]:

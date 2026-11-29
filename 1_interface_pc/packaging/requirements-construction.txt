@@ -1,0 +1,3 @@
+# Outils pour construire le programme Windows (en plus de requirements.txt).
+pyinstaller>=6.10
+pytest>=8

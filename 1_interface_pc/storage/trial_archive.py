@@ -12,11 +12,11 @@ from pathlib import Path
 
 from communication.mega_config import snapshot_csv_lines
 from communication.protocol import CSV_KEY_TO_COLUMN, to_float
-from configuration.paths import application_directory
+from configuration.paths import data_directory
 from storage.json_file import write_json
 
 
-DEFAULT_ARCHIVE_DIR = application_directory() / "historique"
+DEFAULT_ARCHIVE_DIR = data_directory() / "historique"
 SUMMARY_FILE_NAME = "essai.json"
 MEASUREMENTS_FILE_NAME = "mesures.csv"
 ARCHIVE_FORMAT_VERSION = 1

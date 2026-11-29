@@ -32,7 +32,25 @@ py -3.11 -m venv .venv
 - `tests/` : tests automatiques, dont un essai complet avec une fausse Mega.
 - `assets/` : images et icônes utilisées par l’interface.
 
+## Construire l’installateur Windows
+
+1. Une seule fois : installer **Inno Setup 6** (https://jrsoftware.org/isdl.php).
+2. Augmenter le numéro dans `configuration/version.py` si c’est une nouvelle version.
+3. Double-clic sur `packaging\construire.bat` (ou le lancer dans un terminal).
+
+Le script installe PyInstaller, lance les tests, construit `dist\BancEssai\BancEssai.exe`
+puis l’installateur `dist_installateur\Banc_essai_Setup_<version>.exe`.
+Sans Inno Setup, le dossier `dist\BancEssai` fonctionne déjà tel quel.
+
+L’installateur met le programme dans Program Files (ou dans le dossier de
+l’utilisateur sans droits administrateur), crée les raccourcis et un désinstalleur.
+Une nouvelle version remplace l’ancienne et garde les essais.
+
 ## Données à conserver
+
+En développement (`python main.py`), ces dossiers sont dans le projet.
+Dans la version installée, ils sont dans **Documents\Banc d’essai**
+(jamais supprimés à la désinstallation).
 
 - `config/` : réglages de l’opérateur et historique des modifications.
 - `historique/` : essais archivés, mesures, journal et notes.
