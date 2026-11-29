@@ -1,0 +1,5 @@
+# Fichiers texte du projet.
+*.py text eol=lf
+*.json text eol=lf
+*.txt text eol=lf
+*.md text eol=lf
