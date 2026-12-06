@@ -647,17 +647,11 @@ class AnalysisGraphPanel(QFrame):
             label_x = cursor_time - offset_x - label_width
         label_x = max(x_min + margin_x, min(label_x, x_max - margin_x))
 
-        primary_value = rows[0].get("display_value")
-        if isinstance(primary_value, int | float):
-            label_y = float(primary_value) + y_span * 0.10
-        else:
-            label_y = y_max - y_span * 0.12
+        # En haut du graphe, comme en Supervision. Ancre = coin HAUT gauche (anchor=(0, 0)) :
+        # y est le bord haut de l'étiquette, qui s'étend vers le bas.
         label_height = self.cursor_label.boundingRect().height() * values_per_pixel
         margin_y = 8 * values_per_pixel
-        if label_y + label_height > y_max - margin_y:
-            label_y = y_max - label_height - margin_y
-        if label_y < y_min + margin_y:
-            label_y = y_min + margin_y
+        label_y = max(y_min + label_height + margin_y, y_max - margin_y)
 
         self.cursor_label.setPos(label_x, label_y)
 

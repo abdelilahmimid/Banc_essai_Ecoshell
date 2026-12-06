@@ -414,5 +414,6 @@ class SupervisionGraphLayoutMixin:
         }
 
         self._set_temperature_energy_y_ranges()
+        self._apply_power_axis_scale()
         main_view_box.sigResized.connect(self._update_temperature_energy_view_boxes)
         self._update_temperature_energy_view_boxes()

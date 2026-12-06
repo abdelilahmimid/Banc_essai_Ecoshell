@@ -20,8 +20,11 @@ from communication.protocol import (
     CSV_KEY_TO_COLUMN,
     MAX_SLOPE_PERCENT,
     MAX_SPEED_KMH,
-    clamp_int,
+    SLOPE_STEP_PERCENT,
+    SPEED_STEP_KMH,
+    clamp_step,
     complete_derived_measurements,
+    format_decimal_fr,
     format_set_slope_command,
     format_set_speed_command,
     numeric_measurements,
@@ -36,13 +39,21 @@ from storage.trial_archive import ARCHIVE_STATE_COLUMNS, save_trial
 class TrialSession:
     """Démarrer, Pause, Arrêter, Réinitialiser et archivage des essais (méthodes de MainWindow)."""
 
-    def _command_limits(self) -> tuple[int, int]:
-        """Maxi des consignes : plages des cartes (V_MAX, P_MAX), bornées par le protocole."""
+    def _command_limits(self) -> tuple[float, float]:
+        """Maxi des consignes : plages des cartes (V_MAX, P_MAX), bornées par le protocole.
+
+        Décimales gardées : une pente maxi de 0,8 % ne devient plus 0 %.
+        """
         mega = self.settings.mega
         return (
-            max(0, min(int(mega.v_max), MAX_SPEED_KMH)),
-            max(0, min(int(mega.p_max), MAX_SLOPE_PERCENT)),
+            clamp_step(float(mega.v_max), 0.0, MAX_SPEED_KMH, SPEED_STEP_KMH),
+            clamp_step(float(mega.p_max), 0.0, MAX_SLOPE_PERCENT, SLOPE_STEP_PERCENT),
         )
+
+    @staticmethod
+    def _setpoint_text(value: float) -> str:
+        """« 20 », « 0,5 » : consigne lisible au Journal (virgule décimale)."""
+        return format_decimal_fr(value, 0 if float(value).is_integer() else 1)
 
     @staticmethod
     def _format_duration_minutes_seconds(total_seconds: float) -> str:
@@ -191,11 +202,20 @@ class TrialSession:
 
     def _stop_trial_from_board(self, status: str) -> None:
         """La Mega publie STOPPED ou IDLE alors que l'essai tourne : elle s'est arrêtée seule."""
-        self.add_log_message(
-            f"La Mega a arrêté l'essai d'elle-même (état publié : {status}) : chien de "
-            "garde du PC, redémarrage de la carte ou commande reçue d'ailleurs",
-            "defaut",
-        )
+        cause = self.board_faults_summary()
+        if cause:
+            # Cause publiée dans faults= (survitesse, couplemètre perdu...) : l'opérateur la lit.
+            self.add_log_message(
+                f"La Mega a arrêté l'essai : {cause} (état publié : {status}). "
+                "Lire la cause, corriger, puis Réinitialiser",
+                "defaut",
+            )
+        else:
+            self.add_log_message(
+                f"La Mega a arrêté l'essai d'elle-même (état publié : {status}) : chien de "
+                "garde du PC, redémarrage de la carte ou commande reçue d'ailleurs",
+                "defaut",
+            )
         self._end_trial_locally("Arrêt par la carte", "Essai arrêté par la carte")
 
     def _end_trial_locally(self, end_reason: str, journal_text: str) -> None:
@@ -284,7 +304,7 @@ class TrialSession:
         self.add_log_message("Affichage réinitialisé", "information")
         self._apply_run_state()
 
-    def on_apply_clicked(self, speed: int, slope: int) -> None:
+    def on_apply_clicked(self, speed: float, slope: float) -> None:
         """Envoie les consignes de vitesse et de pente, bornées aux maxima."""
         if not self.is_connected:
             self.add_log_message("Commande impossible : carte non connectée", "defaut")
@@ -292,24 +312,24 @@ class TrialSession:
 
         # Consigne hors plage ramenée au maximum, et signalée au Journal.
         max_speed, max_slope = self._command_limits()
-        applied_speed = clamp_int(speed, 0, max_speed)
-        applied_slope = clamp_int(slope, 0, max_slope)
+        applied_speed = clamp_step(speed, 0.0, max_speed, SPEED_STEP_KMH)
+        applied_slope = clamp_step(slope, 0.0, max_slope, SLOPE_STEP_PERCENT)
 
         for requested, applied, label, unit in (
             (speed, applied_speed, "vitesse", "km/h"),
             (slope, applied_slope, "pente", "%"),
         ):
-            if requested != applied:
+            if abs(float(requested) - applied) > 1e-6:
                 self.add_log_message(
-                    f"Consigne de {label} ramenée de {requested} {unit} "
-                    f"à {applied} {unit}, maximum admissible",
+                    f"Consigne de {label} ramenée de {self._setpoint_text(requested)} {unit} "
+                    f"à {self._setpoint_text(applied)} {unit}, maximum admissible",
                     "avertissement",
                 )
 
         # Chaque consigne envoyée doit revenir dans les trames (SPEED_SETPOINT, SLOPE).
         if not self.send_command(
             format_set_speed_command(applied_speed),
-            f"consigne de vitesse {applied_speed} km/h",
+            f"consigne de vitesse {self._setpoint_text(applied_speed)} km/h",
             on_complete=lambda success: (
                 self._expect_setpoint_echo("SPEED_SETPOINT", applied_speed)
                 if success else None
@@ -318,13 +338,13 @@ class TrialSession:
             return
         self.send_command(
             format_set_slope_command(applied_slope),
-            f"consigne de pente {applied_slope} %",
+            f"consigne de pente {self._setpoint_text(applied_slope)} %",
             on_complete=lambda success: self._complete_slope_command(
                 success, applied_slope
             ),
         )
 
-    def _complete_slope_command(self, success: bool, slope_percent: int) -> None:
+    def _complete_slope_command(self, success: bool, slope_percent: float) -> None:
         if not success:
             return
         self._expect_setpoint_echo("SLOPE", slope_percent)
@@ -346,12 +366,12 @@ class TrialSession:
                 on_complete=lambda success: self._complete_slope_command(success, 0),
             )
 
-    def _on_slope_sent(self, slope_percent: int) -> None:
+    def _on_slope_sent(self, slope_percent: float) -> None:
         """Pente acceptée par la liaison : source de la consigne de freinage calculée."""
         self._applied_slope_percent = slope_percent
         self._mark_slope(slope_percent)
 
-    def _mark_slope(self, slope_percent: int) -> None:
+    def _mark_slope(self, slope_percent: float) -> None:
         """Repère « Pente » sur les graphes quand une nouvelle pente part pendant l'essai."""
         if not self.is_running or slope_percent == self._marked_slope:
             return
@@ -359,7 +379,7 @@ class TrialSession:
         self._marked_slope = slope_percent
         self.supervision_page.add_event_marker(
             self._elapsed_seconds(),
-            f"Pente {slope_percent} %",
+            f"Pente {self._setpoint_text(slope_percent)} %",
             on_electrical_graph=True,
         )
 

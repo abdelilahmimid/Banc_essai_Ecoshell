@@ -90,6 +90,8 @@ class SupervisionGraphStateMixin:
         self._hide_all_graph_cursors()
         self.torque_axis.reset()
         self._apply_torque_axis_scale()
+        self.power_axis_scale.reset()
+        self._apply_power_axis_scale()
         self.graph_sample_index = 0
         self._last_graph_refresh_time = 0.0
         self._force_next_graph_refresh = True
@@ -270,6 +272,10 @@ class SupervisionGraphStateMixin:
                 self.POWER_GRID_MINOR_Y_STEP,
             ),
         )
+        # Puissance : échelle automatique (0-20 W au départ, au plus 0-POWER_AXIS_MAX_W).
+        self.power_axis_scale.limits = (0.0, self.POWER_AXIS_MAX_W)
+        self.power_axis_scale.reset()
+        self._apply_power_axis_scale()
 
         # Les anciennes positions étaient bornées aux anciennes plages.
         # Repartir des données brutes évite de garder une courbe écrêtée après

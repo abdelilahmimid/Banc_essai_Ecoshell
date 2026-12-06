@@ -23,8 +23,24 @@ class MonitoringProtocolMixin:
     # Délai pour que la Mega publie status=RUNNING après START.
     START_CONFIRM_TIMEOUT_SECONDS = 2.0
 
-    # PING de maintien : le firmware 1.4.2 arrête l'essai après 2 s sans commande du PC.
-    KEEPALIVE_INTERVAL_SECONDS = 0.5
+    # PING de maintien. La FAT V3 (test 3.1) demande la traction coupée en 1 s au plus si
+    # l'USB est perdu : un PING toutes les 0,25 s laisse la Mega couper à 1 s sans arrêt
+    # intempestif (4 PING perdus de suite).
+    KEEPALIVE_INTERVAL_SECONDS = 0.25
+
+    # Causes publiées par la Mega dans faults= : texte affiché à l'opérateur.
+    FAULT_TEXTS = {
+        "RS485_LOST": "couplemètre perdu sur le bus RS-485",
+        "DYN_LOST": "couplemètre perdu pendant l'essai",
+        "VEHICLE_LOST": "carte du moteur muette",
+        "OVERSPEED": "survitesse du rouleau",
+        "STALL": "moteur calé (rouleau arrêté, courant en limite)",
+        "MOT_HOT": "moteur trop chaud (température estimée)",
+        "BRAKE_HOT": "frein à hystérésis trop chaud",
+        "MECH_BRAKE": "frein mécanique serré",
+        "ESTOP": "arrêt d'urgence enfoncé",
+        "PC_SILENCE": "plus de commande du PC (chien de garde)",
+    }
 
     # Firmware à partir duquel la Mega surveille le silence du PC (chien de garde).
     WATCHDOG_FIRMWARE = (1, 4, 2)
@@ -58,6 +74,7 @@ class MonitoringProtocolMixin:
         self._board_status: str | None = None
         self._start_confirm_deadline: float | None = None
         self._rs485_lost = False
+        self._board_faults: tuple[str, ...] = ()
         self._regulation_limit: str | None = None
         self._firmware_version: str | None = None
         self._keepalive_pongs_expected = 0
@@ -102,6 +119,41 @@ class MonitoringProtocolMixin:
         limit = data.get("REG_LIM")
         if isinstance(limit, str):
             self._show_regulation_limit(limit.strip().upper())
+
+        faults = data.get("FAULTS")
+        if isinstance(faults, str):
+            self._show_board_faults(faults)
+
+    def _show_board_faults(self, raw: str) -> None:
+        """Causes publiées par la Mega (faults=) : au Journal, en rouge, à chaque changement."""
+        codes = tuple(
+            code
+            for code in (part.strip().upper() for part in raw.replace("|", ",").replace("+", ",").split(","))
+            if code and code != "NONE"
+        )
+        if codes == self._board_faults:
+            return
+
+        new_codes = [code for code in codes if code not in self._board_faults]
+        self._board_faults = codes
+        if not codes:
+            self.add_log_message("Mega : plus aucun défaut publié", "succes")
+            return
+        for code in new_codes:
+            if code == "RS485_LOST":
+                continue                    # déjà signalé par la clé rs485
+            self.add_log_message(
+                f"Mega : défaut « {self.board_fault_text(code)} » ({code})",
+                "defaut",
+            )
+
+    def board_fault_text(self, code: str) -> str:
+        """Texte d'un code de défaut ; un code inconnu est affiché tel quel."""
+        return self.FAULT_TEXTS.get(code, code)
+
+    def board_faults_summary(self) -> str:
+        """Causes en cours, en clair (vide s'il n'y en a pas)."""
+        return ", ".join(self.board_fault_text(code) for code in self._board_faults)
 
     def _show_regulation_limit(self, limit: str) -> None:
         """Ligne « Régulation de vitesse » de Messages ; limitations notées au Journal."""
@@ -269,7 +321,7 @@ class MonitoringProtocolMixin:
                 del self._pending_setpoints[key]
                 label, unit = SETPOINT_ECHO_LABELS[key]
                 self.add_log_message(
-                    f"Mega : {label} {format_decimal_fr(expected, 0)} {unit} confirmée",
+                    f"Mega : {label} {format_decimal_fr(expected, 0 if float(expected).is_integer() else 1)} {unit} confirmée",
                     "succes",
                 )
 
@@ -297,7 +349,7 @@ class MonitoringProtocolMixin:
             )
             self.add_log_message(
                 f"{label.capitalize()} non confirmée par la Mega : "
-                f"{format_decimal_fr(expected, 0)} {unit} envoyée, {published_text} publiée",
+                f"{format_decimal_fr(expected, 0 if float(expected).is_integer() else 1)} {unit} envoyée, {published_text} publiée",
                 "avertissement",
             )
 
@@ -315,6 +367,7 @@ class MonitoringProtocolMixin:
         self._brake_hysteresis_last_state = None
         self._brake_pwm_out_of_scale = False
         self._published_brake_torque = None
+        self._board_faults = ()
         self._reset_brake_gap_tracking()
 
     def _reset_brake_gap_tracking(self) -> None:

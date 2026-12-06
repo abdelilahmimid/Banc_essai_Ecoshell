@@ -28,6 +28,13 @@ COMMAND_SET_SLOPE = "SET_SLOPE"
 
 MAX_SPEED_KMH = 30
 MAX_SLOPE_PERCENT = 6
+# Pas des consignes : 0,5 km/h et 0,1 % (la pente tenable peut être inférieure à 1 %).
+SPEED_STEP_KMH = 0.5
+SLOPE_STEP_PERCENT = 0.1
+
+# Rendement calculé seulement au-dessus de cette puissance électrique : en dessous,
+# le bruit des mesures domine (ex. 0,2 W / 1 W affiché 20 % alors que rien ne tourne).
+EFFICIENCY_MIN_ELECTRICAL_POWER_W = 5.0
 
 # Température : une seule référence, la consigne de ventilation envoyée à la Mega
 # (T_CRITIQUE, Paramètres). Au-dessus de la plage d'affichage TEMP : alarme rouge.
@@ -272,12 +279,28 @@ def measurement_title(key: str) -> str:
     return f"{label} ({unit})" if unit else label
 
 
-def format_set_speed_command(speed_kmh: int) -> str:
-    return f"{COMMAND_SET_SPEED}:{clamp_int(speed_kmh, 0, MAX_SPEED_KMH)}"
+def format_set_speed_command(speed_kmh: float) -> str:
+    speed = clamp_step(speed_kmh, 0.0, MAX_SPEED_KMH, SPEED_STEP_KMH)
+    return f"{COMMAND_SET_SPEED}:{format_setpoint(speed)}"
 
 
-def format_set_slope_command(slope_percent: int) -> str:
-    return f"{COMMAND_SET_SLOPE}:{clamp_int(slope_percent, 0, MAX_SLOPE_PERCENT)}"
+def format_set_slope_command(slope_percent: float) -> str:
+    slope = clamp_step(slope_percent, 0.0, MAX_SLOPE_PERCENT, SLOPE_STEP_PERCENT)
+    return f"{COMMAND_SET_SLOPE}:{format_setpoint(slope)}"
+
+
+def clamp_step(value: float, minimum: float, maximum: float, step: float) -> float:
+    """Borne une consigne et l'arrondit au pas (0,5 km/h, 0,1 %)."""
+    bounded = max(float(minimum), min(float(maximum), float(value)))
+    return round(round(bounded / step) * step, 3)
+
+
+def format_setpoint(value: float) -> str:
+    """« 20 » pour une valeur entière (comme avant), « 0.5 » sinon : point décimal pour la carte."""
+    value = round(float(value), 3)
+    if value == int(value):
+        return str(int(value))
+    return f"{value:.3f}".rstrip("0").rstrip(".")
 
 
 def clamp_int(value: int | float, minimum: int, maximum: int) -> int:
@@ -371,9 +394,14 @@ def complete_derived_measurements(measurements: dict[str, float]) -> dict[str, f
             result["MECH_PWR"] = power
 
     if "ELEC_PWR" not in result:
+        motor_current = to_float(result.get("MOT_CURR"))
         for voltage_key, current_key in ELECTRICAL_POWER_PAIRS:
             voltage = to_float(result.get(voltage_key))
             current = to_float(result.get(current_key))
+            # Carte du véhicule en mode banc : courant batterie toujours publié à 0 (pas mesuré).
+            # S'il vaut 0 alors que le moteur tire du courant, on passe au couple U, I moteur.
+            if current_key == "BAT_CURR" and current == 0.0 and motor_current:
+                continue
             if voltage is not None and current is not None:
                 power = voltage * current
                 if isfinite(power):
@@ -386,7 +414,7 @@ def complete_derived_measurements(measurements: dict[str, float]) -> dict[str, f
         "EFF" not in result
         and electrical_power is not None
         and mechanical_power is not None
-        and electrical_power > 0
+        and electrical_power >= EFFICIENCY_MIN_ELECTRICAL_POWER_W
     ):
         result["EFF"] = max(0.0, min(100.0, mechanical_power / electrical_power * 100.0))
 

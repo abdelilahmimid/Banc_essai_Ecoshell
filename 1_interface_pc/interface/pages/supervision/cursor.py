@@ -59,13 +59,9 @@ class GraphCursor:
 
         v_line.setPos(sample_time)
         label.setHtml(self._cursor_tooltip_html(sample_time, rows))
-        y_min, y_max = plot_widget.viewRange()[1]
-        self._position_cursor_label(
-            plot_widget,
-            label,
-            sample_time,
-            y_max - (y_max - y_min) * 0.08,
-        )
+        _y_min, y_max = plot_widget.viewRange()[1]
+        # Étiquette collée en haut du graphe : elle ne cache plus les courbes du bas.
+        self._position_cursor_label(plot_widget, label, sample_time, y_max)
 
         # Un repère sur chaque courbe lue, à l'instant du curseur.
         marked_rows = {str(row["key"]): row for row in rows if row.get("marker")}
@@ -316,15 +312,20 @@ class GraphCursor:
         cursor_time: float,
         preferred_y: float,
     ) -> None:
-        """Place l'étiquette du curseur sans sortir du graphe."""
+        """Place l'étiquette du curseur sans sortir du graphe.
+
+        L'étiquette est ancrée par son coin HAUT gauche (anchor=(0, 0)) : sa position y est
+        son bord haut, et elle s'étend vers le bas. L'ancien calcul retirait en plus sa
+        hauteur, ce qui la faisait descendre au milieu ou en bas du graphe.
+        """
         y_min, y_max = plot_widget.viewRange()[1]
         y_span = max(self.GRAPH_MIN_X_RANGE_SECONDS, y_max - y_min)
         values_per_pixel = y_span / max(1.0, float(plot_widget.getViewBox().height()))
         margin_y = self.CURSOR_LABEL_MARGIN_PIXELS * values_per_pixel
         label_height = max(1.0, float(label_item.boundingRect().height())) * values_per_pixel
         label_y = max(
-            y_min + margin_y,
-            min(preferred_y, y_max - label_height - margin_y),
+            y_min + label_height + margin_y,
+            min(preferred_y, y_max - margin_y),
         )
         label_item.setPos(
             self._cursor_label_x(cursor_time, plot_widget, label_item),

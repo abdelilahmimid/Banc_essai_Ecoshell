@@ -32,5 +32,5 @@ def test_reglages_valides_gardes_sans_avertissement(tmp_path):
 
 def test_couple_attendu_au_couplemetre():
     settings = Settings()
-    # m × g / 100 × r_rouleau : 0,880 N·m par % pour 115 kg.
-    assert round(settings.dyn200_torque_per_percent(), 3) == 0.880
+    # m × g / 100 × r_rouleau : 0,903 N·m par % pour 115 kg et r = 0,080 m.
+    assert round(settings.dyn200_torque_per_percent(), 3) == 0.903

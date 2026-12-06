@@ -1,6 +1,6 @@
 """Supervision : échelles des axes des trois graphes (couple auto, tensions, courants, puissance)."""
 
-from math import ceil, floor
+from math import ceil, floor, log10
 import pyqtgraph as pg
 from PySide6.QtGui import QColor, QFont
 from configuration.display_ranges import DEFAULT_MEASUREMENT_LIMITS
@@ -228,6 +228,36 @@ class SupervisionGraphAxesMixin:
         ]
         if self.torque_axis.update(visible):
             self._apply_torque_axis_scale()
+
+    def _update_power_axis(self, x_min: float, x_max: float) -> None:
+        """Adapte l'axe du Bilan de puissance aux P élec et P méca visibles."""
+        visible = [
+            raw
+            for key in (self.SECONDARY_GRAPH_KEY, "MECH_PWR")
+            for timestamp, _normalized, raw in self.history.get(key, [])
+            if x_min <= timestamp <= x_max
+        ]
+        if self.power_axis_scale.update(visible):
+            self._apply_power_axis_scale()
+
+    def _apply_power_axis_scale(self) -> None:
+        """Applique l'échelle automatique courante à l'axe, à la vue et à la grille."""
+        axes = getattr(self, "temperature_energy_axes", None)
+        if not axes:
+            return
+
+        scale = self.power_axis_scale.scale
+        axis = axes[self.SECONDARY_GRAPH_KEY]
+        axis.enableAutoSIPrefix(False)
+        self._lock_y_range(
+            self.temperature_plot_widget.getViewBox(), scale.minimum, scale.maximum
+        )
+        axis.setTicks(scale.ticks())
+        grid = getattr(self, "temperature_grid", None)
+        if grid is not None:
+            # Grille alignée sur les graduations (pas secondaire comme AxisScale.ticks).
+            mantissa = round(scale.step / 10 ** floor(log10(scale.step)))
+            self._set_grid_y_steps(grid, scale.step, scale.step / (4 if mantissa == 2 else 5))
 
     def _apply_torque_axis_scale(self) -> None:
         """Applique au couple l'échelle automatique courante."""

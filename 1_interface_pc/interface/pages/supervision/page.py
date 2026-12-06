@@ -59,7 +59,7 @@ pg.setConfigOptions(antialias=True)
 class SupervisionPage(SupervisionPanels, SupervisionGraphs, GraphCursor, QWidget):
     """Page « Supervision » : affichage temps réel du banc d'essai."""
 
-    apply_requested = Signal(int, int)
+    apply_requested = Signal(float, float)
     graph_window_changed = Signal(float)
     clear_requested = Signal()
     messages_clear_requested = Signal()
@@ -121,6 +121,10 @@ class SupervisionPage(SupervisionPanels, SupervisionGraphs, GraphCursor, QWidget
     # Échelle du bilan de puissance : 1000 W (capacité du frein), 300 W pour le proto 200 W.
     POWER_AXIS_MAX_W = 1000.0
     DEFAULT_POWER_AXIS_MAX_W = 1000.0
+    # Échelle automatique du Bilan de puissance : au moins 0-20 W, au plus 0-POWER_AXIS_MAX_W.
+    # Avec une échelle fixe 0-1000 W, les quelques watts de la maquette (et la zone rouge
+    # des pertes entre P méca et P élec) étaient invisibles.
+    POWER_AXIS_MIN_SPAN_W = 20.0
     # Étendue minimale de l'axe auto du couple : le bruit ne remplit jamais le cadre.
     TORQUE_AXIS_MIN_SPAN_NM = 0.05
     # Sous une minute, l'axe du temps reste en secondes (au-delà : min:s).
@@ -312,6 +316,11 @@ class SupervisionPage(SupervisionPanels, SupervisionGraphs, GraphCursor, QWidget
         # Axe du Bilan de puissance : la plus grande des deux plages de puissance.
         self.POWER_AXIS_MAX_W = float(
             max(MEASUREMENT_LIMITS["ELEC_PWR"][1], MEASUREMENT_LIMITS["MECH_PWR"][1])
+        )
+        self.power_axis_scale = AutoAxis(
+            self.POWER_AXIS_MIN_SPAN_W,
+            (0.0, self.POWER_AXIS_MAX_W),
+            include_zero=True,
         )
         self._build_ui()
         self._apply_style()

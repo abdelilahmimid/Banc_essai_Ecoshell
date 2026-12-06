@@ -66,3 +66,31 @@ def test_arret_decide_par_la_carte(window):
     wait(1.0)
     assert not main.is_running
     assert any("arrêté l'essai d'elle-même" in message for _level, message in messages)
+
+
+def test_arret_par_la_carte_avec_cause_07_12(window):
+    main, opened, messages, wait = window
+    main._confirm_mega_ready = lambda: True
+    main.on_start_clicked()
+    wait(1.0)
+    assert main.is_running
+    opened["port"].faults = "OVERSPEED"   # couche sécurité de la Mega : survitesse
+    wait(0.5)
+    opened["port"].state = "STOPPED"
+    wait(1.0)
+    assert not main.is_running
+    assert any(level == "defaut" and "survitesse" in message for level, message in messages)
+    assert any("arrêté l'essai : survitesse" in message for _level, message in messages)
+
+
+def test_consigne_decimale_confirmee_07_12(window):
+    main, opened, messages, wait = window
+    main._confirm_mega_ready = lambda: True
+    main.on_start_clicked()
+    wait(1.0)
+    main.on_apply_clicked(12.5, 0.8)
+    wait(1.0)
+    assert "SET_SPEED:12.5" in opened["port"].received
+    assert "SET_SLOPE:0.8" in opened["port"].received
+    assert any("12,5" in message and "confirmée" in message for _level, message in messages)
+    assert any("0,8" in message and "confirmée" in message for _level, message in messages)

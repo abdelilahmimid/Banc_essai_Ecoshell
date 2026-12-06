@@ -29,8 +29,8 @@ HISTORY_MAX_ENTRIES = 200
 class BenchSettings:
     """Constantes du banc (Calcul.xlsx), envoyées aussi à la Mega (R_ROULEAU_M, I_COURROIE)."""
 
-    # Feuille « Calcul masse inertielle » : r_rouleau = 0,078 m cote frein.
-    roller_radius_m: float = 0.078
+    # Rouleau D=160 mm : 0,080 m (le Calcul.xlsx disait 0,078 m, corrigé le 07/12/2026).
+    roller_radius_m: float = 0.080   # rouleau D=160 mm (manuel de maintenance, code testé au labo)
     # Feuille « Frein_électromagnetique » : rapport de transmission k = 4 (arbre 1 / arbre 2).
     transmission_ratio: float = 4.0
 

@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QScrollArea,
-    QSpinBox,
+    QDoubleSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -21,6 +21,9 @@ from PySide6.QtWidgets import (
 from communication.protocol import (
     MAX_SLOPE_PERCENT,
     MAX_SPEED_KMH,
+    SLOPE_STEP_PERCENT,
+    SPEED_STEP_KMH,
+    format_decimal_fr,
 )
 from interface.i18n.language import source_text
 from interface.theme import (
@@ -596,8 +599,11 @@ class SupervisionPanels:
         speed_icon.setPixmap(qta.icon("fa5s.tachometer-alt", color=Colors.DARK_CYAN).pixmap(14, 14))
         speed_icon.setAlignment(Qt.AlignCenter)
 
-        self.speed_spin = QSpinBox()
+        # Pas de 0,5 km/h et de 0,1 % : la pente tenable du prototype est sous 1 %.
+        self.speed_spin = QDoubleSpinBox()
         self.speed_spin.setObjectName("CommandSpin")
+        self.speed_spin.setDecimals(1)
+        self.speed_spin.setSingleStep(SPEED_STEP_KMH)
         self.speed_spin.setRange(0, MAX_SPEED_KMH)
         speed_label.setBuddy(self.speed_spin)
 
@@ -608,8 +614,10 @@ class SupervisionPanels:
         slope_icon.setPixmap(qta.icon("fa5s.mountain", color=Colors.DARK_CYAN).pixmap(14, 14))
         slope_icon.setAlignment(Qt.AlignCenter)
 
-        self.slope_spin = QSpinBox()
+        self.slope_spin = QDoubleSpinBox()
         self.slope_spin.setObjectName("CommandSpin")
+        self.slope_spin.setDecimals(1)
+        self.slope_spin.setSingleStep(SLOPE_STEP_PERCENT)
         self.slope_spin.setRange(0, MAX_SLOPE_PERCENT)
         slope_label.setBuddy(self.slope_spin)
 
@@ -653,14 +661,16 @@ class SupervisionPanels:
 
         return panel
 
-    def set_command_limits(self, max_speed: int, max_slope: int) -> None:
+    def set_command_limits(self, max_speed: float, max_slope: float) -> None:
         """Bornes des consignes : plages réglées dans Paramètres, jamais au-dessus du protocole."""
-        max_speed = max(0, min(int(max_speed), MAX_SPEED_KMH))
-        max_slope = max(0, min(int(max_slope), MAX_SLOPE_PERCENT))
+        max_speed = max(0.0, min(float(max_speed), float(MAX_SPEED_KMH)))
+        max_slope = max(0.0, min(float(max_slope), float(MAX_SLOPE_PERCENT)))
         self.speed_spin.setRange(0, max_speed)
         self.slope_spin.setRange(0, max_slope)
+        speed_text = format_decimal_fr(max_speed, 0 if max_speed.is_integer() else 1)
+        slope_text = format_decimal_fr(max_slope, 0 if max_slope.is_integer() else 1)
         tooltip = (
-            f"Plages réglées : 0 à {max_speed} km/h  ·  0 à {max_slope} %\n"
+            f"Plages réglées : 0 à {speed_text} km/h  ·  0 à {slope_text} %\n"
             "Maxi réglés dans Paramètres > Plages des cartes (V_MAX, P_MAX).\n"
             f"Maxi du protocole : {MAX_SPEED_KMH} km/h et {MAX_SLOPE_PERCENT} %."
         )

@@ -17,7 +17,8 @@ def test_historique_toujours_en_km_h(tmp_path):
     trial = TrialSummary.__new__(TrialSummary)
     trial.settings = {}               # essai archivé avant l'enregistrement des réglages
     assert speed_unit(trial) == "km/h"
-    assert round(speed_from_rpm(trial, 680.1), 1) == 20.0
+    # Rayon du rouleau 0,080 m (D=160 mm) depuis le 07/12/2026 : 680,1 tr/min = 20,5 km/h.
+    assert round(speed_from_rpm(trial, 680.1), 1) == 20.5
 
 
 def test_minutes_secondes_sans_60():

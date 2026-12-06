@@ -46,3 +46,45 @@ def test_alarme_sur_la_plage_du_materiel_pas_sur_l_affichage():
 def test_puissance_mecanique_positive_quel_que_soit_le_sens_du_couple():
     result = complete_derived_measurements({"TOR": -2.0, "SPD": 600.0})
     assert round(result["MECH_PWR"], 1) == 125.7
+
+
+def test_consignes_decimales_07_12():
+    from communication.protocol import format_set_slope_command, format_set_speed_command
+
+    assert format_set_speed_command(20) == "SET_SPEED:20"          # entier : comme avant
+    assert format_set_speed_command(12.5) == "SET_SPEED:12.5"
+    assert format_set_speed_command(12.7) == "SET_SPEED:12.5"      # pas de 0,5 km/h
+    assert format_set_speed_command(99) == "SET_SPEED:30"
+    assert format_set_slope_command(0.84) == "SET_SLOPE:0.8"       # pas de 0,1 %
+    assert format_set_slope_command(3) == "SET_SLOPE:3"
+    assert format_set_slope_command(-1) == "SET_SLOPE:0"
+
+
+def test_puissance_sans_courant_batterie_07_12():
+    from communication.protocol import complete_derived_measurements
+
+    # Carte du véhicule en mode banc : bat_curr publié à 0 alors que le moteur tire 2 A.
+    result = complete_derived_measurements(
+        {"BAT_VOLT": 48.0, "BAT_CURR": 0.0, "MOT_VOLT": 12.0, "MOT_CURR": 2.0,
+         "TOR": 0.5, "SPD": 300.0}
+    )
+    assert result["ELEC_PWR"] == 24.0                              # U moteur × I moteur
+    assert 60 < result["EFF"] < 70                                  # 15,7 W / 24 W
+    # Courant batterie vraiment mesuré : il reste prioritaire.
+    measured = complete_derived_measurements(
+        {"BAT_VOLT": 48.0, "BAT_CURR": 0.6, "MOT_VOLT": 12.0, "MOT_CURR": 2.0}
+    )
+    assert round(measured["ELEC_PWR"], 1) == 28.8
+    # Moteur à l'arrêt : 0 W partout, pas de rendement.
+    idle = complete_derived_measurements(
+        {"BAT_VOLT": 48.0, "BAT_CURR": 0.0, "MOT_VOLT": 0.0, "MOT_CURR": 0.0}
+    )
+    assert idle["ELEC_PWR"] == 0.0 and "EFF" not in idle
+
+
+def test_pas_de_rendement_sous_5_w_07_12():
+    from communication.protocol import complete_derived_measurements
+
+    result = complete_derived_measurements({"ELEC_PWR": 1.0, "MECH_PWR": 0.2})
+    assert "EFF" not in result                                      # bruit, pas un rendement
+    assert "EFF" in complete_derived_measurements({"ELEC_PWR": 50.0, "MECH_PWR": 30.0})

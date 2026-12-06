@@ -31,6 +31,7 @@ class FakeSerial:
         self.speed = 0.0
         self.slope = 0.0
         self.regulation_limit = "OFF"
+        self.faults = "NONE"
         self.parameters = dict(PARAMETERS)
         self.received: list[str] = []
 
@@ -54,7 +55,7 @@ class FakeSerial:
             "u_ff=0;u_kp=0;u_ki=0;u_cmd=0;duty=0;"
             f"reg_lim={self.regulation_limit};brake_pwm={int(0.156 * self.slope * 255)};"
             f"brake_torque={0.22 * self.slope:.3f};brake_i=0;brake_corr=0;brake_mode=LIN;"
-            f"rs485=OK;faults=NONE;status={self.state}\n"
+            f"rs485=OK;faults={self.faults};status={self.state}\n"
         )
         self.sequence += 1
         self.output += line.encode()

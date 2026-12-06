@@ -52,6 +52,7 @@ class SupervisionGraphDataMixin:
         x_min, x_max, data_x_max = self._latest_graph_window()
 
         self._update_torque_axis(x_min, x_max)
+        self._update_power_axis(x_min, x_max)
 
         self._refresh_temperature_graph()
         self._refresh_energy_graph()
