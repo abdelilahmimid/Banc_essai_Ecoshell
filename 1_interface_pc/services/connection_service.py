@@ -242,6 +242,7 @@ class ConnectionService(MegaSettingsMixin):
         self.header.set_connection_status("Connecté", connected=True)
         self._reset_protocol_diagnostics()
         self.communication_watchdog_timer.start()
+        self.keepalive_timer.start()
 
         round_trip_text = (
             f"{self._ping_round_trip_ms:.0f}"
@@ -328,6 +329,7 @@ class ConnectionService(MegaSettingsMixin):
         self.serial_close_requested.emit()
         self.connect_poll_timer.stop()
         self.communication_watchdog_timer.stop()
+        self.keepalive_timer.stop()
         self.duration_timer.stop()
 
         self.is_running = False

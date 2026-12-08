@@ -115,6 +115,9 @@ class MainWindow(ConnectionService, TrialSession, Monitoring, QMainWindow):
     }
 
     WATCHDOG_INTERVAL_MS = 500
+    # Minuterie du PING de maintien : 50 ms, pour tenir les 0,25 s de KEEPALIVE_INTERVAL_SECONDS
+    # (avec la surveillance de 500 ms, le PING ne partait que 2 fois par seconde).
+    KEEPALIVE_TIMER_INTERVAL_MS = 50
     COMMUNICATION_SILENCE_SECONDS = 5.0
     STATUS_BLINK_INTERVAL_MS = 600
     # Le PWM du frein est publié sur 0-255 (analogWrite) : conversion en %.
@@ -292,6 +295,10 @@ class MainWindow(ConnectionService, TrialSession, Monitoring, QMainWindow):
         self.communication_watchdog_timer.timeout.connect(
             self._check_communication_status
         )
+
+        self.keepalive_timer = QTimer(self)
+        self.keepalive_timer.setInterval(self.KEEPALIVE_TIMER_INTERVAL_MS)
+        self.keepalive_timer.timeout.connect(self._tick_keepalive)
 
         self.status_blink_timer = QTimer(self)
         self.status_blink_timer.setInterval(self.STATUS_BLINK_INTERVAL_MS)
@@ -724,6 +731,7 @@ class MainWindow(ConnectionService, TrialSession, Monitoring, QMainWindow):
         for timer in (
             self.connect_poll_timer,
             self.communication_watchdog_timer, self.status_blink_timer,
+            self.keepalive_timer,
         ):
             timer.stop()
         self._serial_port_open = False

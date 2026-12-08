@@ -191,6 +191,11 @@ class MonitoringProtocolMixin:
             "defaut",
         )
 
+    def _tick_keepalive(self) -> None:
+        """Minuterie de 50 ms (keepalive_timer) : PING si la liaison est ouverte."""
+        if self.is_connected:
+            self._send_keepalive(monotonic())
+
     def _send_keepalive(self, now: float) -> None:
         """PING de maintien si rien n'est parti depuis KEEPALIVE_INTERVAL_SECONDS."""
         if (

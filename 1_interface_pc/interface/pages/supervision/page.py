@@ -148,7 +148,13 @@ class SupervisionPage(SupervisionPanels, SupervisionGraphs, GraphCursor, QWidget
     GRAPH_MIN_X_RANGE_SECONDS = 0.05
     CURSOR_TIME_STEP_SECONDS = 0.1
     GRAPH_REFRESH_INTERVAL_SECONDS = 0.05
-    GRAPH_MAX_HISTORY_POINTS = 4000
+    # Historique des courbes gardé en secondes, pas en nombre de points : la plus grande
+    # fenêtre proposée (5 min) plus une marge. Avant : 4000 points, soit 200 s seulement
+    # à 20 trames/s, et la fenêtre de 5 min restait vide à gauche.
+    GRAPH_HISTORY_MARGIN_SECONDS = 30.0
+    GRAPH_HISTORY_SECONDS = max(seconds for _label, seconds in GRAPH_WINDOW_OPTIONS) + GRAPH_HISTORY_MARGIN_SECONDS
+    # Filet de sécurité si la Mega publiait beaucoup plus vite que prévu (60 trames/s × 330 s).
+    GRAPH_MAX_HISTORY_POINTS = 20000
     # Petite marge à droite du dernier point, en secondes.
     GRAPH_RIGHT_PADDING_SECONDS = 0.2
     # Cartes compactes : la hauteur gagnée va au graphe « Bilan mécanique ».

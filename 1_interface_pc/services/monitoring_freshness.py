@@ -56,7 +56,6 @@ class MonitoringFreshnessMixin:
         now = monotonic()
         self._check_mega_replies(now)
         self._check_start_confirmation(now)
-        self._send_keepalive(now)
         self._check_setpoint_deadlines(now)
         self._report_unrecognized_lines(now)
         self._report_lost_frames(now)

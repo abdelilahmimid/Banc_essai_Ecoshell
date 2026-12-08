@@ -1,5 +1,6 @@
 """Supervision : tracé des courbes à partir de l'historique, et axe des temps."""
 
+from bisect import bisect_left
 from math import ceil, isfinite
 from communication.protocol import bounded_measurement_value, format_decimal_fr
 from interface.theme import Colors
@@ -26,12 +27,25 @@ class SupervisionGraphDataMixin:
         return self.history.get(key, [])
 
     def _trim_graph_history(self, key: str) -> None:
-        """Garde le graphe léger pour éviter de bloquer Qt sur les longs essais."""
+        """Garde les dernières secondes utiles à la fenêtre choisie, quel que soit le débit."""
         points = self.history.get(key)
-        if points is None or len(points) <= self.GRAPH_MAX_HISTORY_POINTS:
+        if not points:
             return
 
-        del points[: len(points) - self.GRAPH_MAX_HISTORY_POINTS]
+        # Durée gardée : 5 min + marge, ou plus si Paramètres demande une fenêtre plus longue.
+        kept_seconds = max(
+            self.GRAPH_HISTORY_SECONDS,
+            self.graph_window_seconds + self.GRAPH_HISTORY_MARGIN_SECONDS,
+        )
+        oldest_kept_time = points[-1][0] - kept_seconds
+        if points[0][0] < oldest_kept_time:
+            # Points triés par temps : recherche dichotomique du premier point à garder.
+            first_kept = bisect_left(points, oldest_kept_time, key=lambda point: point[0])
+            del points[:first_kept]
+
+        # Filet de sécurité : jamais plus de GRAPH_MAX_HISTORY_POINTS points par courbe.
+        if len(points) > self.GRAPH_MAX_HISTORY_POINTS:
+            del points[: len(points) - self.GRAPH_MAX_HISTORY_POINTS]
 
     def _refresh_graph(self) -> None:
         """Redessine les trois graphes sur la fenêtre de temps glissante."""
